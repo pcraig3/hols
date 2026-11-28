@@ -47,12 +47,12 @@
     "rosetta": "^1.1.0",
     "sugar-date": "^2.0.6",
     "sweet-scroll": "^4.0.0",
-    "terser": "^5.51.2",
+    "terser": "^5.51.4",
     "validator": "^13.15.35"
   },
   "devDependencies": {
     "cheerio": "^1.1.2",
-    "eslint": "^10.15.0",
+    "eslint": "^10.16.0",
     "eslint-plugin-import-x": "^4.18.1",
     "globals": "^17.14.0",
     "jest": "^30.5.2",
