@@ -4,7 +4,7 @@ module.exports = {
       title: 'À propos',
       documentTitle: 'À propos — Canada Holidays',
       metaDescription: 'Consultez mes sources, utilisez l’API ou contactez-moi pour en savoir plus.',
-      intro: 'Le travail, ça craint, je sais. Mais en attendant l’avenir sans travail que nous méritons tous, on peut au moins se réjouir du prochain jour férié : <a href="{{homeUrl}}">{{holidayName}}</a>.',
+      intro: 'Le travail, ça poche, je sais. Mais en attendant l’avenir sans travail que nous méritons tous, on peut au moins se réjouir du prochain jour férié : <a href="{{homeUrl}}">{{holidayName}}</a>.',
       calendarTitle: '« Je veux ajouter les jours fériés à mon calendrier »',
       calendar: 'Mais oui ! <a href="{{calendarUrl}}" title="vous pouvez ajouter les jours fériés du Canada pour l’année {{year}} à votre calendrier">C’est possible</a> !',
       feedbackTitle: '« [Quelque chose] ne va pas »',
