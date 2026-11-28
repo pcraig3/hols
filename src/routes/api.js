@@ -47,24 +47,27 @@ v1Router.get('/holidays/:holidayId', dbmw(getHolidaysWithProvinces), (req, res) 
   return res.send({ holiday: res.locals.rows[0] })
 })
 
-v1Router.get('/', (req, res) => {
-  const protocol = req.get('host').includes('localhost') ? 'http' : 'https'
+v1Router.get('/', (_req, res) => {
+  const baseUrl =
+    process.env.NODE_ENV === 'production'
+      ? 'https://canada-holidays.ca'
+      : 'http://localhost:3000'
 
-  res.send({
+  return res.send({
     message:
       'Hello / Bonjour! Welcome to the Canada Holidays API / Bienvenue dans l’API canadienne des jours fériés',
     _links: {
       self: {
-        href: `${protocol}://${req.get('host')}/api/v1/`,
+        href: `${baseUrl}/api/v1/`,
       },
       holidays: {
-        href: `${protocol}://${req.get('host')}/api/v1/holidays`,
+        href: `${baseUrl}/api/v1/holidays`,
       },
       provinces: {
-        href: `${protocol}://${req.get('host')}/api/v1/provinces`,
+        href: `${baseUrl}/api/v1/provinces`,
       },
       spec: {
-        href: `${protocol}://${req.get('host')}/api/v1/spec`,
+        href: `${baseUrl}/api/v1/spec`,
       },
     },
   })

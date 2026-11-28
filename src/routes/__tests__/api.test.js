@@ -118,6 +118,29 @@ describe('Test /api responses', () => {
         expect($('link[hreflang="x-default"]').attr('href')).toBe(`${origin}/api`)
       },
     )
+
+    test('does not use the request Host header to generate API links', async () => {
+      const response = await request(app)
+        .get('/api/v1/')
+        .set('Host', 'attacker.example')
+
+      expect(response.statusCode).toBe(200)
+
+      expect(response.body._links).toEqual({
+        self: {
+          href: 'http://localhost:3000/api/v1/',
+        },
+        holidays: {
+          href: 'http://localhost:3000/api/v1/holidays',
+        },
+        provinces: {
+          href: 'http://localhost:3000/api/v1/provinces',
+        },
+        spec: {
+          href: 'http://localhost:3000/api/v1/spec',
+        },
+      })
+    })
   })
 
   test.each([
