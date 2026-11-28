@@ -48,4 +48,24 @@ describe('Test server responses', () => {
 
     expect(response.headers['x-powered-by']).toBeUndefined()
   })
+
+  test('the database is readable but not writable', () => {
+    const db = DB()
+
+    db.pragma('query_only = ON')
+
+    try {
+      expect(
+        db.prepare('SELECT * FROM Holiday').all().length,
+      ).toBeGreaterThan(0)
+
+      expect(() => {
+        db.prepare(
+          'UPDATE Holiday SET nameEn = ? WHERE id = ?',
+        ).run('Modified holiday', 1)
+      }).toThrow(/readonly/i)
+    } finally {
+      db.pragma('query_only = OFF')
+    }
+  })
 })
