@@ -243,6 +243,10 @@ module.exports = {
     },
   },
   components: {
+    adBanner: {
+      label: 'Publicité',
+      placeholder: 'Emplacement publicitaire',
+    },
     calButton: {
       addToCalendar: 'Ajouter à votre calendrier',
     },

@@ -1,6 +1,7 @@
 const { css } = require('@emotion/css')
 
 const Abbr = require('../components/Abbr.js')
+const AdBanner = require('../components/AdBanner.js')
 const CalButton = require('../components/CalButton.js')
 const Layout = require('../components/Layout.js')
 const NextHolidayBox = require('../components/NextHolidayBox.js')
@@ -266,6 +267,8 @@ const Province = ({
           <${ProvincePicker} ...${{ provinceId, federal, year, locale }}=/>
         </section>
 
+        <${AdBanner} position="top" locale=${locale} />
+
         <section class=${horizontalPadding}>
           <div class=${insideContainer}>
             <${SummaryTable}
@@ -330,6 +333,9 @@ const Province = ({
             </div>
           </div>
         </section>
+
+        <${AdBanner} position="bottom" locale=${locale} />
+
       </div>
     <//>
   `
