@@ -5,6 +5,14 @@ const { getTranslator } = require('../i18n')
 const { insideContainer, theme } = require('../styles')
 const { html } = require('../utils')
 
+const label = css`
+  margin-bottom: ${theme.space.xxs};
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #666;
+`
 
 const adContainer = css`
   ${insideContainer};
@@ -13,8 +21,23 @@ const adContainer = css`
   width: calc(100% - 30px);
   margin-bottom: ${theme.space.xl};
   padding: ${theme.space.xs};
-  border: 2px dotted ${theme.color.greyLight};
+  padding-top: ${theme.space.xxs};
+  border: 2px dotted transparent;
   text-align: center;
+
+  &:has(ins[data-ad-status='filled']),
+  &:has(ins[data-ad-status='unfill-optimized']),
+  &[data-ad-preview='true'] {
+    border-color: ${theme.color.greyLight};
+  }
+
+  &:not([data-ad-preview='true']):not(:has(ins[data-ad-status='filled'])):not(:has(ins[data-ad-status='unfill-optimized'])) > .${label} {
+    visibility: hidden;
+  }
+
+  html[data-ads-blocked='true'] & {
+    display: none;
+  }
 
   &:has(ins[data-ad-status='unfilled']) {
     display: none;
@@ -23,15 +46,6 @@ const adContainer = css`
   @media print {
     display: none !important;
   }
-`
-
-const label = css`
-  margin-bottom: ${theme.space.xs};
-  font-size: 11px;
-  font-weight: 400;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: #666;
 `
 
 const adUnit = css`
@@ -79,6 +93,7 @@ const AdBanner = ({ position = 'top', locale = 'en' }) => {
       class=${adContainer}
       aria-label=${t('components.adBanner.label')}
       data-ad-position=${position}
+      data-ad-preview=${isProduction ? 'false' : 'true'}
     >
       <div class=${label}>
         ${t('components.adBanner.label')}

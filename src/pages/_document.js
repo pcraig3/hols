@@ -195,7 +195,7 @@ const document = ({
 
         <!-- google adsense -->
         ${process.env.NODE_ENV === 'production'
-      ? '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3638315231131289" crossorigin="anonymous"></script>'
+      ? '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3638315231131289" crossorigin="anonymous" onerror="document.documentElement.setAttribute(\'data-ads-blocked\', \'true\')"></script>'
       : ''
     }
       </head>
