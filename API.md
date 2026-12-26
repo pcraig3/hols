@@ -54,12 +54,18 @@ Response keys never contain `null` values.
 
 There are 2 (½) query parameters values you can use. Probably not on the root route but on others they will work.
 
-1. `year`: Takes a single year from the following: `2023`, `2014`, `2015`, `2016`, `2017`, `2018`, `2019`, `2020`, `2021`, `2022`, `2023`, `2024`, `2025`, `2026`, `2027`, `2028`, `2029`, `2030`, `2031`, `2032`, `2033`, `2034`, `2035`, `2036`, `2037`, `2038`. Defaults to the current year.
+1. `year`: Takes a single year from the following: `2013`, `2014`, `2015`, `2016`, `2017`, `2018`, `2019`, `2020`, `2021`, `2022`, `2023`, `2024`, `2025`, `2026`, `2027`, `2028`, `2029`, `2030`, `2031`, `2032`, `2033`, `2034`, `2035`, `2036`, `2037`, `2038`. Defaults to the current year.
    - Example: `?year=2031`
 2. `federal`. `true` or `1` to return _only_ federal holidays; `false` or `0` to return _everything but_ federal holidays.
    - Example: `?federal=true`
 
 You can combine them and they will work (eg, `/api/v1/holidays?year=2031&federal=true`).
+
+##### Year-end example
+
+On December 27, 2026, `GET /api/v1/provinces` returns 2026 `holidays` arrays for all 13 regions. Ontario and Newfoundland and Labrador have Boxing Day as their `nextHoliday`. The other 11 regions have New Year’s Day 2027, outside their arrays.
+
+On the same date, `GET /api/v1/provinces/BC` returns 2027 holidays. Adding `?year=2026` returns 2026 holidays and omits `nextHoliday`.
 
 ##### 'Optional' query parameter
 

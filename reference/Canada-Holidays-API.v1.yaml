@@ -134,9 +134,9 @@ paths:
                           - id: NL
                             nameEn: Newfoundland and Labrador
                             nameFr: Terre-Neuve-et-Labrador
-                            sourceEn: 2026 Paid Holidays
-                            sourceLinkEn: https://www.gov.nl.ca/exec/tbs/2026-paid-holidays-2/
-                            sourceLink: https://www.gov.nl.ca/exec/tbs/2026-paid-holidays-2/
+                            sourceEn: Holiday Policy
+                            sourceLinkEn: https://www.gov.nl.ca/exec/tbs/policies/working-hours/holidays/
+                            sourceLink: https://www.gov.nl.ca/exec/tbs/policies/working-hours/holidays/
                           - id: NT
                             nameEn: Northwest Territories
                             nameFr: Territoires du Nord-Ouest
@@ -272,6 +272,7 @@ paths:
                       $ref: '#/components/schemas/Province'
               examples:
                 /provinces:
+                  summary: Alberta and British Columbia on December 27, 2026 (abridged)
                   value:
                     provinces:
                       - id: AB
@@ -294,12 +295,12 @@ paths:
                             federal: 0
                             observedDate: '2026-02-16'
                         nextHoliday:
-                          id: 34
-                          date: '2026-12-25'
-                          nameEn: Christmas Day
-                          nameFr: Noël
+                          id: 1
+                          date: '2027-01-01'
+                          nameEn: New Year’s Day
+                          nameFr: Jour de l’An
                           federal: 1
-                          observedDate: '2026-12-25'
+                          observedDate: '2027-01-01'
                       - id: BC
                         nameEn: British Columbia
                         nameFr: Colombie-Britannique
@@ -320,12 +321,12 @@ paths:
                             federal: 0
                             observedDate: '2026-02-16'
                         nextHoliday:
-                          id: 34
-                          date: '2026-12-25'
-                          nameEn: Christmas Day
-                          nameFr: Noël
+                          id: 1
+                          date: '2027-01-01'
+                          nameEn: New Year’s Day
+                          nameFr: Jour de l’An
                           federal: 1
-                          observedDate: '2026-12-25'
+                          observedDate: '2027-01-01'
       operationId: Provinces
       parameters:
         - schema:
@@ -544,9 +545,9 @@ paths:
                         - id: NL
                           nameEn: Newfoundland and Labrador
                           nameFr: Terre-Neuve-et-Labrador
-                          sourceEn: 2026 Paid Holidays
-                          sourceLinkEn: https://www.gov.nl.ca/exec/tbs/2026-paid-holidays-2/
-                          sourceLink: https://www.gov.nl.ca/exec/tbs/2026-paid-holidays-2/
+                          sourceEn: Holiday Policy
+                          sourceLinkEn: https://www.gov.nl.ca/exec/tbs/policies/working-hours/holidays/
+                          sourceLink: https://www.gov.nl.ca/exec/tbs/policies/working-hours/holidays/
                         - id: ON
                           nameEn: Ontario
                           nameFr: Ontario
@@ -568,9 +569,9 @@ paths:
                         - id: NL
                           nameEn: Newfoundland and Labrador
                           nameFr: Terre-Neuve-et-Labrador
-                          sourceEn: 2026 Paid Holidays
-                          sourceLinkEn: https://www.gov.nl.ca/exec/tbs/2026-paid-holidays-2/
-                          sourceLink: https://www.gov.nl.ca/exec/tbs/2026-paid-holidays-2/
+                          sourceEn: Holiday Policy
+                          sourceLinkEn: https://www.gov.nl.ca/exec/tbs/policies/working-hours/holidays/
+                          sourceLink: https://www.gov.nl.ca/exec/tbs/policies/working-hours/holidays/
                         - id: ON
                           nameEn: Ontario
                           nameFr: Ontario
@@ -697,9 +698,9 @@ components:
               - id: NL
                 nameEn: Newfoundland and Labrador
                 nameFr: Terre-Neuve-et-Labrador
-                sourceEn: 2026 Paid Holidays
-                sourceLinkEn: https://www.gov.nl.ca/exec/tbs/2026-paid-holidays-2/
-                sourceLink: https://www.gov.nl.ca/exec/tbs/2026-paid-holidays-2/
+                sourceEn: Holiday Policy
+                sourceLinkEn: https://www.gov.nl.ca/exec/tbs/policies/working-hours/holidays/
+                sourceLink: https://www.gov.nl.ca/exec/tbs/policies/working-hours/holidays/
               - id: ON
                 nameEn: Ontario
                 nameFr: Ontario
