@@ -903,7 +903,13 @@ components:
           example: MB
           description: Canadian province abbreviations
         nextHoliday:
-          $ref: '#/components/schemas/Holiday'
+          description: >-
+            The next holiday by observed date, including today. On GET /api/v1/provinces
+            without a year, this may be a holiday from the following year that is
+            outside the holidays array. With an explicit year, this field is omitted
+            if no holidays remain in that year.
+          allOf:
+            - $ref: '#/components/schemas/Holiday'
         holidays:
           type: array
           items:
