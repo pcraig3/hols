@@ -29,24 +29,31 @@ const renderPage = ({ year, locale = 'en', source = false } = {}) => {
   const _nextHoliday = getNextHoliday(year)
 
   return cheerio.load(
-    render(
-      html`
-        <${Province}
-          data=${{
-            nextHoliday: _nextHoliday,
-            holidays: [_nextHoliday],
-            year,
-            locale,
-            source,
-          }}
-        />
-      `,
-    ),
+    render(html`
+      <${Province}
+        data=${{
+          nextHoliday: _nextHoliday,
+          holidays: [_nextHoliday],
+          year,
+          locale,
+          source,
+        }}
+      />
+    `),
   )
 }
 
 describe('Province page', () => {
-  const currentYear = getCurrentHolidayYear()
+  const currentYear = 2026
+
+  // Boxing Day falls on Saturday and is observed on Monday in this fixture.
+  beforeAll(() => {
+    jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-27T17:00:00Z'))
+  })
+
+  afterAll(() => {
+    jest.restoreAllMocks()
+  })
 
   test('renders h1 and h2', () => {
     const $ = renderPage()
@@ -87,17 +94,11 @@ describe('Province page', () => {
 
     expect($('#holidays-table').text()).toContain('Jours fériés')
 
-    expect($('#next-holiday-row .value').text()).toContain(
-      'Lendemain de Noël',
-    )
+    expect($('#next-holiday-row .value').text()).toContain('Lendemain de Noël')
 
-    expect($('#next-holiday-row .value2').text()).toContain(
-      'Jour férié fédéral',
-    )
+    expect($('#next-holiday-row .value2').text()).toContain('Jour férié fédéral')
 
-    expect($('#next-holiday-row time').first().text()).toContain(
-      '26\u00a0décembre',
-    )
+    expect($('#next-holiday-row time').first().text()).toContain('26\u00a0décembre')
   })
 
   test('uses the French source when available', () => {
@@ -119,6 +120,5 @@ describe('Province page', () => {
     expect(sourceLink.text()).toContain('Jours fériés')
     expect(sourceLink.attr('href')).toBe('https://example.com/fr')
     expect(sourceLink.attr('lang')).toBe('fr')
-    
   })
 })
