@@ -10,15 +10,18 @@ const app = require('../../server.js')
 // The first call creates the global instance with your settings
 DB(DBconfig)
 
+// Provinces can roll over before Canada when Christmas is their last holiday.
+const abNextYear = getCurrentHolidayYear('AB') + 1
+const qcNextYear = getCurrentHolidayYear('QC') + 1
+const federalNextYear = getCurrentHolidayYear('federal') + 1
+
 describe('Test ui responses', () => {
   const currentYear = getCurrentHolidayYear()
   const nextYear = currentYear + 1
   const GOOD_YEARS = ALLOWED_YEARS.filter((y) => y !== currentYear)
-  const SAMPLE_YEARS = [...new Set([
-    ALLOWED_YEARS[0],
-    nextYear,
-    ALLOWED_YEARS[ALLOWED_YEARS.length - 1],
-  ])].filter((year) => year !== currentYear)
+  const SAMPLE_YEARS = [
+    ...new Set([ALLOWED_YEARS[0], nextYear, ALLOWED_YEARS[ALLOWED_YEARS.length - 1]]),
+  ].filter((year) => year !== currentYear)
 
   describe('Test / response', () => {
     test('it should return the h1, title, meta tag, and canonical link', async () => {
@@ -140,19 +143,11 @@ describe('Test ui responses', () => {
           expect($('title').text()).toEqual(title)
           expect($('meta[name="description"]').attr('content')).toEqual(description)
 
-          expect($('link[rel="canonical"]').attr('href')).toEqual(
-            `${origin}${canonical}`,
-          )
+          expect($('link[rel="canonical"]').attr('href')).toEqual(`${origin}${canonical}`)
 
-          expect($('link[hreflang="en-CA"]').attr('href')).toBe(
-            `${origin}/provinces`,
-          )
-          expect($('link[hreflang="fr-CA"]').attr('href')).toBe(
-            `${origin}/fr/provinces`,
-          )
-          expect($('link[hreflang="x-default"]').attr('href')).toBe(
-            `${origin}/provinces`,
-          )
+          expect($('link[hreflang="en-CA"]').attr('href')).toBe(`${origin}/provinces`)
+          expect($('link[hreflang="fr-CA"]').attr('href')).toBe(`${origin}/fr/provinces`)
+          expect($('link[hreflang="x-default"]').attr('href')).toBe(`${origin}/provinces`)
         },
       )
     })
@@ -219,8 +214,8 @@ describe('Test ui responses', () => {
             { region: 'AB', year: '1000', url: '/provinces/AB' },
             { region: 'federal', year: '1000', url: '/federal' },
             { region: '', year: '1000', url: '/' },
-            { region: 'AB', year: nextYear, url: `/provinces/AB/${nextYear}` },
-            { region: 'federal', year: nextYear, url: `/federal/${nextYear}` },
+            { region: 'AB', year: abNextYear, url: `/provinces/AB/${abNextYear}` },
+            { region: 'federal', year: federalNextYear, url: `/federal/${federalNextYear}` },
             { region: '', year: nextYear, url: `/${nextYear}` },
             { region: 'AB', year: getCurrentHolidayYear('AB'), url: '/provinces/AB' },
             { region: 'federal', year: getCurrentHolidayYear('federal'), url: '/federal' },
@@ -240,35 +235,28 @@ describe('Test ui responses', () => {
 
       describe('French ProvincePicker POST response', () => {
         test('redirects no params to /fr/', async () => {
-          const response = await request(app)
-            .post('/fr/provinces')
+          const response = await request(app).post('/fr/provinces')
 
           expect(response.statusCode).toBe(302)
           expect(response.headers.location).toBe('/fr/')
         })
 
         test.each([
-          [
-            { region: 'QC' },
-            '/fr/provinces/QC',
-          ],
-          [
-            { region: 'federal' },
-            '/fr/federal',
-          ],
+          [{ region: 'QC' }, '/fr/provinces/QC'],
+          [{ region: 'federal' }, '/fr/federal'],
           [
             {
               region: 'QC',
-              year: getCurrentHolidayYear('QC') + 1,
+              year: qcNextYear,
             },
-            `/fr/provinces/QC/${getCurrentHolidayYear('QC') + 1}`,
+            `/fr/provinces/QC/${qcNextYear}`,
           ],
           [
             {
               region: 'federal',
-              year: getCurrentHolidayYear('federal') + 1,
+              year: federalNextYear,
             },
-            `/fr/federal/${getCurrentHolidayYear('federal') + 1}`,
+            `/fr/federal/${federalNextYear}`,
           ],
           [
             {
@@ -284,25 +272,18 @@ describe('Test ui responses', () => {
             },
             '/fr/provinces/QC',
           ],
-        ])(
-          'redirects $body to $destination',
-          async (body, destination) => {
-            const response = await request(app)
-              .post('/fr/provinces')
-              .send(body)
+        ])('redirects $body to $destination', async (body, destination) => {
+          const response = await request(app).post('/fr/provinces').send(body)
 
-            expect(response.statusCode).toBe(302)
-            expect(response.headers.location).toBe(destination)
-          },
-        )
+          expect(response.statusCode).toBe(302)
+          expect(response.headers.location).toBe(destination)
+        })
 
         test('ignores an invalid year', async () => {
-          const response = await request(app)
-            .post('/fr/provinces')
-            .send({
-              region: 'QC',
-              year: 1000,
-            })
+          const response = await request(app).post('/fr/provinces').send({
+            region: 'QC',
+            year: 1000,
+          })
 
           expect(response.statusCode).toBe(302)
           expect(response.headers.location).toBe('/fr/provinces/QC')
@@ -365,46 +346,23 @@ describe('Test ui responses', () => {
     })
 
     describe('lowercase to uppercase province ID redirects', () => {
-      const qcNextYear = getCurrentHolidayYear('QC') + 1
-
       test.each([
-        [
-          '/provinces/qc',
-          '/provinces/QC',
-        ],
-        [
-          '/en/provinces/qc',
-          '/provinces/QC',
-        ],
-        [
-          '/fr/provinces/qc',
-          '/fr/provinces/QC',
-        ],
-        [
-          `/provinces/qc/${qcNextYear}`,
-          `/provinces/QC/${qcNextYear}`,
-        ],
-        [
-          `/en/provinces/qc/${qcNextYear}`,
-          `/provinces/QC/${qcNextYear}`,
-        ],
-        [
-          `/fr/provinces/qc/${qcNextYear}`,
-          `/fr/provinces/QC/${qcNextYear}`,
-        ],
-      ])(
-        '%s redirects to %s',
-        async (path, destination) => {
-          const response = await request(app).get(path)
+        ['/provinces/qc', '/provinces/QC'],
+        ['/en/provinces/qc', '/provinces/QC'],
+        ['/fr/provinces/qc', '/fr/provinces/QC'],
+        [`/provinces/qc/${qcNextYear}`, `/provinces/QC/${qcNextYear}`],
+        [`/en/provinces/qc/${qcNextYear}`, `/provinces/QC/${qcNextYear}`],
+        [`/fr/provinces/qc/${qcNextYear}`, `/fr/provinces/QC/${qcNextYear}`],
+      ])('%s redirects to %s', async (path, destination) => {
+        const response = await request(app).get(path)
 
-          expect(response.statusCode).toBe(302)
-          expect(response.headers.location).toBe(destination)
-        },
-      )
+        expect(response.statusCode).toBe(302)
+        expect(response.headers.location).toBe(destination)
+      })
     })
 
     describe('mistyped PEI/QB province aliases', () => {
-      const aliasYear = 2027
+      const aliasYear = nextYear
 
       test.each([
         ['/provinces/PEI', '/provinces/PE'],
@@ -414,18 +372,9 @@ describe('Test ui responses', () => {
         ['/provinces/pei', '/provinces/PE'],
         ['/fr/provinces/pei', '/fr/provinces/PE'],
 
-        [
-          `/provinces/PEI/${aliasYear}`,
-          `/provinces/PE/${aliasYear}`,
-        ],
-        [
-          `/en/provinces/PEI/${aliasYear}`,
-          `/provinces/PE/${aliasYear}`,
-        ],
-        [
-          `/fr/provinces/PEI/${aliasYear}`,
-          `/fr/provinces/PE/${aliasYear}`,
-        ],
+        [`/provinces/PEI/${aliasYear}`, `/provinces/PE/${aliasYear}`],
+        [`/en/provinces/PEI/${aliasYear}`, `/provinces/PE/${aliasYear}`],
+        [`/fr/provinces/PEI/${aliasYear}`, `/fr/provinces/PE/${aliasYear}`],
 
         ['/provinces/QB', '/provinces/QC'],
         ['/en/provinces/QB', '/provinces/QC'],
@@ -434,143 +383,68 @@ describe('Test ui responses', () => {
         ['/provinces/qb', '/provinces/QC'],
         ['/fr/provinces/qb', '/fr/provinces/QC'],
 
-        [
-          `/provinces/QB/${aliasYear}`,
-          `/provinces/QC/${aliasYear}`,
-        ],
-        [
-          `/en/provinces/QB/${aliasYear}`,
-          `/provinces/QC/${aliasYear}`,
-        ],
-        [
-          `/fr/provinces/QB/${aliasYear}`,
-          `/fr/provinces/QC/${aliasYear}`,
-        ],
-      ])(
-        '%s permanently redirects to %s',
-        async (path, destination) => {
-          const response = await request(app).get(path)
+        [`/provinces/QB/${aliasYear}`, `/provinces/QC/${aliasYear}`],
+        [`/en/provinces/QB/${aliasYear}`, `/provinces/QC/${aliasYear}`],
+        [`/fr/provinces/QB/${aliasYear}`, `/fr/provinces/QC/${aliasYear}`],
+      ])('%s permanently redirects to %s', async (path, destination) => {
+        const response = await request(app).get(path)
 
-          expect(response.statusCode).toBe(301)
-          expect(response.headers.location).toBe(destination)
-        },
-      )
+        expect(response.statusCode).toBe(301)
+        expect(response.headers.location).toBe(destination)
+      })
     })
 
     describe('localized year query redirects', () => {
-      const canadaYear = getCurrentHolidayYear() + 1
-      const qcYear = getCurrentHolidayYear('QC') + 1
-      const federalYear = getCurrentHolidayYear('federal') + 1
+      const canadaYear = nextYear
+      const qcYear = qcNextYear
+      const federalYear = federalNextYear
 
       test.each([
-        [
-          `/?year=${canadaYear}`,
-          `/${canadaYear}`,
-        ],
-        [
-          `/en/?year=${canadaYear}`,
-          `/${canadaYear}`,
-        ],
-        [
-          `/fr/?year=${canadaYear}`,
-          `/fr/${canadaYear}`,
-        ],
+        [`/?year=${canadaYear}`, `/${canadaYear}`],
+        [`/en/?year=${canadaYear}`, `/${canadaYear}`],
+        [`/fr/?year=${canadaYear}`, `/fr/${canadaYear}`],
 
-        [
-          `/provinces/QC?year=${qcYear}`,
-          `/provinces/QC/${qcYear}`,
-        ],
-        [
-          `/en/provinces/QC?year=${qcYear}`,
-          `/provinces/QC/${qcYear}`,
-        ],
-        [
-          `/fr/provinces/QC?year=${qcYear}`,
-          `/fr/provinces/QC/${qcYear}`,
-        ],
+        [`/provinces/QC?year=${qcYear}`, `/provinces/QC/${qcYear}`],
+        [`/en/provinces/QC?year=${qcYear}`, `/provinces/QC/${qcYear}`],
+        [`/fr/provinces/QC?year=${qcYear}`, `/fr/provinces/QC/${qcYear}`],
 
         // Also proves lowercase + query is handled in one redirect.
-        [
-          `/fr/provinces/qc?year=${qcYear}`,
-          `/fr/provinces/QC/${qcYear}`,
-        ],
+        [`/fr/provinces/qc?year=${qcYear}`, `/fr/provinces/QC/${qcYear}`],
 
-        [
-          `/federal?year=${federalYear}`,
-          `/federal/${federalYear}`,
-        ],
-        [
-          `/en/federal?year=${federalYear}`,
-          `/federal/${federalYear}`,
-        ],
-        [
-          `/fr/federal?year=${federalYear}`,
-          `/fr/federal/${federalYear}`,
-        ],
-      ])(
-        '%s redirects to %s',
-        async (path, destination) => {
-          const response = await request(app).get(path)
+        [`/federal?year=${federalYear}`, `/federal/${federalYear}`],
+        [`/en/federal?year=${federalYear}`, `/federal/${federalYear}`],
+        [`/fr/federal?year=${federalYear}`, `/fr/federal/${federalYear}`],
+      ])('%s redirects to %s', async (path, destination) => {
+        const response = await request(app).get(path)
 
-          expect(response.statusCode).toBe(302)
-          expect(response.headers.location).toBe(destination)
-        },
-      )
+        expect(response.statusCode).toBe(302)
+        expect(response.headers.location).toBe(destination)
+      })
     })
 
     describe('localized current-year canonicalization', () => {
       const origin = 'https://canada-holidays.ca'
 
       test.each([
-        [
-          `/${getCurrentHolidayYear()}`,
-          '/',
-        ],
-        [
-          `/en/${getCurrentHolidayYear()}`,
-          '/',
-        ],
-        [
-          `/fr/${getCurrentHolidayYear()}`,
-          '/fr/',
-        ],
+        [`/${getCurrentHolidayYear()}`, '/'],
+        [`/en/${getCurrentHolidayYear()}`, '/'],
+        [`/fr/${getCurrentHolidayYear()}`, '/fr/'],
 
-        [
-          `/provinces/QC/${getCurrentHolidayYear('QC')}`,
-          '/provinces/QC',
-        ],
-        [
-          `/en/provinces/QC/${getCurrentHolidayYear('QC')}`,
-          '/provinces/QC',
-        ],
-        [
-          `/fr/provinces/QC/${getCurrentHolidayYear('QC')}`,
-          '/fr/provinces/QC',
-        ],
+        [`/provinces/QC/${getCurrentHolidayYear('QC')}`, '/provinces/QC'],
+        [`/en/provinces/QC/${getCurrentHolidayYear('QC')}`, '/provinces/QC'],
+        [`/fr/provinces/QC/${getCurrentHolidayYear('QC')}`, '/fr/provinces/QC'],
 
-        [
-          `/federal/${getCurrentHolidayYear('federal')}`,
-          '/federal',
-        ],
-        [
-          `/en/federal/${getCurrentHolidayYear('federal')}`,
-          '/federal',
-        ],
-        [
-          `/fr/federal/${getCurrentHolidayYear('federal')}`,
-          '/fr/federal',
-        ],
-      ])(
-        '%s canonicalizes to %s',
-        async (path, canonical) => {
-          const response = await request(app).get(path)
-          const $ = cheerio.load(response.text)
+        [`/federal/${getCurrentHolidayYear('federal')}`, '/federal'],
+        [`/en/federal/${getCurrentHolidayYear('federal')}`, '/federal'],
+        [`/fr/federal/${getCurrentHolidayYear('federal')}`, '/fr/federal'],
+      ])('%s canonicalizes to %s', async (path, canonical) => {
+        const response = await request(app).get(path)
+        const $ = cheerio.load(response.text)
 
-          expect(response.statusCode).toBe(200)
+        expect(response.statusCode).toBe(200)
 
-          expect($('link[rel="canonical"]').attr('href')).toBe(`${origin}${canonical}`)
-        },
-      )
+        expect($('link[rel="canonical"]').attr('href')).toBe(`${origin}${canonical}`)
+      })
     })
 
     describe('localized invalid dynamic parameters', () => {
@@ -586,15 +460,12 @@ describe('Test ui responses', () => {
         '/federal?year=1000',
         '/en/federal?year=1000',
         '/fr/federal?year=1000',
-      ])(
-        'ignores invalid year query on %s',
-        async (path) => {
-          const response = await request(app).get(path)
+      ])('ignores invalid year query on %s', async (path) => {
+        const response = await request(app).get(path)
 
-          expect(response.statusCode).toBe(200)
-          expect(response.headers.location).toBeUndefined()
-        },
-      )
+        expect(response.statusCode).toBe(200)
+        expect(response.headers.location).toBeUndefined()
+      })
 
       test.each([
         '/1000',
@@ -608,20 +479,13 @@ describe('Test ui responses', () => {
         '/federal/1000',
         '/en/federal/1000',
         '/fr/federal/1000',
-      ])(
-        'returns 400 for invalid year path %s',
-        async (path) => {
-          const response = await request(app).get(path)
+      ])('returns 400 for invalid year path %s', async (path) => {
+        const response = await request(app).get(path)
 
-          expect(response.statusCode).toBe(400)
-        },
-      )
+        expect(response.statusCode).toBe(400)
+      })
 
-      test.each([
-        '/provinces/ZZ',
-        '/en/provinces/ZZ',
-        '/fr/provinces/ZZ',
-      ])(
+      test.each(['/provinces/ZZ', '/en/provinces/ZZ', '/fr/provinces/ZZ'])(
         'returns 400 for invalid province %s',
         async (path) => {
           const response = await request(app).get(path)
@@ -666,16 +530,10 @@ describe('Test ui responses', () => {
       })
 
       test('all federal pages return the same holidays', async () => {
-        const year = 2027
-        const paths = [
-          `/federal/${year}`,
-          `/en/federal/${year}`,
-          `/fr/federal/${year}`,
-        ]
+        const year = federalNextYear
+        const paths = [`/federal/${year}`, `/en/federal/${year}`, `/fr/federal/${year}`]
 
-        const apiResponse = await request(app).get(
-          `/api/v1/holidays?year=${year}&federal=true`,
-        )
+        const apiResponse = await request(app).get(`/api/v1/holidays?year=${year}&federal=true`)
         expect(apiResponse.statusCode).toBe(200)
 
         const expectedCount = apiResponse.body.holidays.length
@@ -696,17 +554,19 @@ describe('Test ui responses', () => {
     })
 
     describe('Test /federal/:year responses', () => {
-      test('it should return the h1, title, meta tag, and canonical link for federal hols in 2021', async () => {
-        const response = await request(app).get(`/federal/${nextYear}`)
+      test('it should return the h1, title, meta tag, and canonical link for next year’s federal holidays', async () => {
+        const response = await request(app).get(`/federal/${federalNextYear}`)
         const $ = cheerio.load(response.text)
-        expect($('h1').text()).toEqual(`CanadaFederal holidays in ${nextYear}`)
-        expect($('title').text()).toEqual(`Federal statutory holidays in Canada in ${nextYear}`)
+        expect($('h1').text()).toEqual(`CanadaFederal holidays in ${federalNextYear}`)
+        expect($('title').text()).toEqual(
+          `Federal statutory holidays in Canada in ${federalNextYear}`,
+        )
         const regex = new RegExp(
-          `See all \\d{1,2} federal statutory holidays in Canada in ${nextYear}`,
+          `See all \\d{1,2} federal statutory holidays in Canada in ${federalNextYear}`,
         )
         expect($('meta[name="description"]').attr('content')).toMatch(regex)
         expect($('link[rel="canonical"]').attr('href')).toEqual(
-          `https://canada-holidays.ca/federal/${nextYear}`,
+          `https://canada-holidays.ca/federal/${federalNextYear}`,
         )
       })
     })
@@ -804,67 +664,34 @@ describe('Test ui responses', () => {
         const origin = 'https://canada-holidays.ca'
         const year = nextYear
 
-        const expectSeo = ({
-          $,
-          locale,
-          canonical,
-          englishPath,
-          frenchPath,
-        }) => {
+        const expectSeo = ({ $, locale, canonical, englishPath, frenchPath }) => {
           expect($('html').attr('lang')).toBe(locale)
-
-          expect($('link[rel="canonical"]').attr('href')).toBe(
-            `${origin}${canonical}`,
-          )
-
-          expect($('meta[property="og:url"]').attr('content')).toBe(
-            `${origin}${canonical}`,
-          )
-
-          expect($('link[hreflang="en-CA"]').attr('href')).toBe(
-            `${origin}${englishPath}`,
-          )
-
-          expect($('link[hreflang="fr-CA"]').attr('href')).toBe(
-            `${origin}${frenchPath}`,
-          )
-
-          expect($('link[hreflang="x-default"]').attr('href')).toBe(
-            `${origin}${englishPath}`,
-          )
+          expect($('link[rel="canonical"]').attr('href')).toBe(`${origin}${canonical}`)
+          expect($('meta[property="og:url"]').attr('content')).toBe(`${origin}${canonical}`)
+          expect($('link[hreflang="en-CA"]').attr('href')).toBe(`${origin}${englishPath}`)
+          expect($('link[hreflang="fr-CA"]').attr('href')).toBe(`${origin}${frenchPath}`)
+          expect($('link[hreflang="x-default"]').attr('href')).toBe(`${origin}${englishPath}`)
         }
 
         test.each([
           ['/', 'en', '/'],
           ['/en/', 'en', '/'],
           ['/fr/', 'fr', '/fr/'],
-        ])('renders localized current Canada page at %s', async (
-          path,
-          locale,
-          canonical,
-        ) => {
+        ])('renders localized current Canada page at %s', async (path, locale, canonical) => {
           const response = await request(app).get(path)
           const $ = cheerio.load(response.text)
 
           expect(response.statusCode).toBe(200)
 
           if (locale === 'fr') {
-            expect($('.h1--xs').text()).toBe(
-              'Le prochain jour férié au Canada est',
+            expect($('.h1--xs').text()).toBe('Le prochain jour férié au Canada est')
+            expect($('title').text()).toBe(`Jours fériés au Canada en ${currentYear}`)
+            expect($('meta[name="description"]').attr('content')).toMatch(
+              /^Le prochain jour férié au Canada est/,
             )
-            expect($('title').text()).toBe(
-              `Jours fériés au Canada en ${currentYear}`,
-            )
-            expect(
-              $('meta[name="description"]').attr('content'),
-            ).toMatch(/^Le prochain jour férié au Canada est/)
           } else {
-            expect($('.h1--xs').text()).toMatch(
-              /^Canada’s next statutory holiday/,
-            )
-            expect($('title').text()).toBe(
-              `Canadian statutory holidays in ${currentYear}`,
-            )
+            expect($('.h1--xs').text()).toMatch(/^Canada’s next statutory holiday/)
+            expect($('title').text()).toBe(`Canadian statutory holidays in ${currentYear}`)
           }
 
           expectSeo({
@@ -880,30 +707,20 @@ describe('Test ui responses', () => {
           [`/${year}`, 'en', `/${year}`],
           [`/en/${year}`, 'en', `/${year}`],
           [`/fr/${year}`, 'fr', `/fr/${year}`],
-        ])('renders localized Canada year page at %s', async (
-          path,
-          locale,
-          canonical,
-        ) => {
+        ])('renders localized Canada year page at %s', async (path, locale, canonical) => {
           const response = await request(app).get(path)
           const $ = cheerio.load(response.text)
 
           expect(response.statusCode).toBe(200)
 
           if (locale === 'fr') {
-            expect($('.h1--md').text()).toBe(
-              `Jours fériés en ${year}`,
-            )
-            expect($('title').text()).toBe(
-              `Jours fériés au Canada en ${year}`,
-            )
+            expect($('.h1--md').text()).toBe(`Jours fériés en ${year}`)
+            expect($('title').text()).toBe(`Jours fériés au Canada en ${year}`)
 
             // Stable proof that holiday data itself is localized.
             expect($('main').text()).toContain('Jour de l’An')
           } else {
-            expect($('.h1--md').text()).toBe(
-              `Holidays in ${year}`,
-            )
+            expect($('.h1--md').text()).toBe(`Holidays in ${year}`)
           }
 
           expectSeo({
@@ -919,11 +736,7 @@ describe('Test ui responses', () => {
           ['/provinces/QC', 'en', '/provinces/QC'],
           ['/en/provinces/QC', 'en', '/provinces/QC'],
           ['/fr/provinces/QC', 'fr', '/fr/provinces/QC'],
-        ])('renders localized province page at %s', async (
-          path,
-          locale,
-          canonical,
-        ) => {
+        ])('renders localized province page at %s', async (path, locale, canonical) => {
           const response = await request(app).get(path)
           const $ = cheerio.load(response.text)
 
@@ -932,21 +745,17 @@ describe('Test ui responses', () => {
           const currentYearQC = getCurrentHolidayYear('QC')
 
           if (locale === 'fr') {
-            expect($('.h1--xs').text()).toBe(
-              'Prochain jour férié — Québec',
-            )
+            expect($('.h1--xs').text()).toBe('Prochain jour férié — Québec')
 
             expect($('title').text()).toBe(
               `Jours fériés en ${currentYearQC} — Québec (QC) — Canada Holidays`,
             )
 
-            expect(
-              $('meta[name="description"]').attr('content'),
-            ).toMatch(/^Prochain jour férié — Québec/)
-          } else {
-            expect($('.h1--xs').text()).toMatch(
-              /^Quebec’s next statutory holiday/,
+            expect($('meta[name="description"]').attr('content')).toMatch(
+              /^Prochain jour férié — Québec/,
             )
+          } else {
+            expect($('.h1--xs').text()).toMatch(/^Quebec’s next statutory holiday/)
           }
 
           expectSeo({
@@ -959,14 +768,10 @@ describe('Test ui responses', () => {
         })
 
         test.each([
-          [`/provinces/QC/${year}`, 'en', `/provinces/QC/${year}`],
-          [`/en/provinces/QC/${year}`, 'en', `/provinces/QC/${year}`],
-          [`/fr/provinces/QC/${year}`, 'fr', `/fr/provinces/QC/${year}`],
-        ])('renders localized province year page at %s', async (
-          path,
-          locale,
-          canonical,
-        ) => {
+          [`/provinces/QC/${qcNextYear}`, 'en', `/provinces/QC/${qcNextYear}`],
+          [`/en/provinces/QC/${qcNextYear}`, 'en', `/provinces/QC/${qcNextYear}`],
+          [`/fr/provinces/QC/${qcNextYear}`, 'fr', `/fr/provinces/QC/${qcNextYear}`],
+        ])('renders localized province year page at %s', async (path, locale, canonical) => {
           const response = await request(app).get(path)
           const $ = cheerio.load(response.text)
 
@@ -974,9 +779,7 @@ describe('Test ui responses', () => {
 
           if (locale === 'fr') {
             expect($('.h1--lg').text()).toBe('Québec')
-            expect($('.h1--md').text()).toBe(
-              `Jours fériés en ${year}`,
-            )
+            expect($('.h1--md').text()).toBe(`Jours fériés en ${qcNextYear}`)
             expect($('main').text()).toContain('Jour de l’An')
           }
 
@@ -984,8 +787,8 @@ describe('Test ui responses', () => {
             $,
             locale,
             canonical,
-            englishPath: `/provinces/QC/${year}`,
-            frenchPath: `/fr/provinces/QC/${year}`,
+            englishPath: `/provinces/QC/${qcNextYear}`,
+            frenchPath: `/fr/provinces/QC/${qcNextYear}`,
           })
         })
 
@@ -993,11 +796,7 @@ describe('Test ui responses', () => {
           ['/federal', 'en', '/federal'],
           ['/en/federal', 'en', '/federal'],
           ['/fr/federal', 'fr', '/fr/federal'],
-        ])('renders localized federal page at %s', async (
-          path,
-          locale,
-          canonical,
-        ) => {
+        ])('renders localized federal page at %s', async (path, locale, canonical) => {
           const response = await request(app).get(path)
           const $ = cheerio.load(response.text)
 
@@ -1006,9 +805,7 @@ describe('Test ui responses', () => {
           const currentFederalYear = getCurrentHolidayYear('federal')
 
           if (locale === 'fr') {
-            expect($('.h1--xs').text()).toBe(
-              'Le prochain jour férié fédéral au Canada est',
-            )
+            expect($('.h1--xs').text()).toBe('Le prochain jour férié fédéral au Canada est')
 
             expect($('title').text()).toBe(
               `Jours fériés fédéraux au Canada en ${currentFederalYear}`,
@@ -1028,20 +825,14 @@ describe('Test ui responses', () => {
           [`/federal/${year}`, 'en', `/federal/${year}`],
           [`/en/federal/${year}`, 'en', `/federal/${year}`],
           [`/fr/federal/${year}`, 'fr', `/fr/federal/${year}`],
-        ])('renders localized federal year page at %s', async (
-          path,
-          locale,
-          canonical,
-        ) => {
+        ])('renders localized federal year page at %s', async (path, locale, canonical) => {
           const response = await request(app).get(path)
           const $ = cheerio.load(response.text)
 
           expect(response.statusCode).toBe(200)
 
           if (locale === 'fr') {
-            expect($('.h1--md').text()).toBe(
-              `Jours fériés fédéraux en ${year}`,
-            )
+            expect($('.h1--md').text()).toBe(`Jours fériés fédéraux en ${year}`)
             expect($('main').text()).toContain('Jour de l’An')
           }
 
@@ -1069,15 +860,14 @@ describe('Test ui responses', () => {
         expect($('h1').text()).toEqual(heading)
       })
 
-      test.each([
-        '/fr/about',
-        '/en/a-propos',
-        '/fr/feedback',
-      ])('it should return 404 for untranslated route %s', async (path) => {
-        const response = await request(app).get(path)
+      test.each(['/fr/about', '/en/a-propos', '/fr/feedback'])(
+        'it should return 404 for untranslated route %s',
+        async (path) => {
+          const response = await request(app).get(path)
 
-        expect(response.statusCode).toBe(404)
-      })
+          expect(response.statusCode).toBe(404)
+        },
+      )
 
       test.each([
         [
@@ -1143,9 +933,7 @@ describe('Test ui responses', () => {
           `https://canada-holidays.ca${canonical}`,
         )
 
-        expect($('link[hreflang="en-CA"]').attr('href')).toBe(
-          'https://canada-holidays.ca/feedback',
-        )
+        expect($('link[hreflang="en-CA"]').attr('href')).toBe('https://canada-holidays.ca/feedback')
 
         expect($('link[hreflang="fr-CA"]').attr('href')).toBe(
           'https://canada-holidays.ca/fr/commentaires',
@@ -1203,14 +991,10 @@ describe('Test ui responses', () => {
         const legislationLink = $('a[data-action="all-sources-link"]')
 
         expect(legislationLink.length).toBe(1)
-        expect(legislationLink.attr('href')).toBe(
-          'https://github.com/pcraig3/hols#citations',
-        )
+        expect(legislationLink.attr('href')).toBe('https://github.com/pcraig3/hols#citations')
         expect(legislationLink.attr('data-event')).toBe('true')
         expect(legislationLink.attr('data-label')).toBe('all-sources-link-canada')
-        expect(legislationLink.attr('title')).toBe(
-          'Sources (y compris les lois) sur GitHub',
-        )
+        expect(legislationLink.attr('title')).toBe('Sources (y compris les lois) sur GitHub')
       })
     })
 
@@ -1222,66 +1006,45 @@ describe('Test ui responses', () => {
 
         test.each([
           [englishPath, 'en', 'Add Canadian holidays to your calendar', englishPath],
-          [
-            `/en${englishPath}`,
-            'en',
-            'Add Canadian holidays to your calendar',
-            englishPath,
-          ],
-          [
-            frenchPath,
-            'fr',
-            'Ajouter les jours fériés canadiens à votre calendrier',
-            frenchPath,
-          ],
-        ])('renders localized content and metadata at %s', async (path, locale, heading, canonical) => {
-          const response = await request(app).get(path)
-          const $ = cheerio.load(response.text)
+          [`/en${englishPath}`, 'en', 'Add Canadian holidays to your calendar', englishPath],
+          [frenchPath, 'fr', 'Ajouter les jours fériés canadiens à votre calendrier', frenchPath],
+        ])(
+          'renders localized content and metadata at %s',
+          async (path, locale, heading, canonical) => {
+            const response = await request(app).get(path)
+            const $ = cheerio.load(response.text)
 
-          expect(response.statusCode).toBe(200)
-          expect($('html').attr('lang')).toBe(locale)
+            expect(response.statusCode).toBe(200)
+            expect($('html').attr('lang')).toBe(locale)
 
-          if (locale === 'en') {
-            expect($('meta[name="description"]').attr('content')).toBe(
-              'Stream or download Canadian holidays and import them to your Outlook, iCal, or Google Calendar. Add all Canadian statutory holidays or just for your region.',
-            )
-            expect($('title').text()).toBe(
-              'Add Canadian holidays to your calendar — Canada Holidays',
-            )
-          }
-          expect($('h1').text()).toBe(heading)
-          expect($('title').text()).toContain(heading)
-          expect($('meta[name="description"]').attr('content')).toBeTruthy()
+            if (locale === 'en') {
+              expect($('meta[name="description"]').attr('content')).toBe(
+                'Stream or download Canadian holidays and import them to your Outlook, iCal, or Google Calendar. Add all Canadian statutory holidays or just for your region.',
+              )
+              expect($('title').text()).toBe(
+                'Add Canadian holidays to your calendar — Canada Holidays',
+              )
+            }
+            expect($('h1').text()).toBe(heading)
+            expect($('title').text()).toContain(heading)
+            expect($('meta[name="description"]').attr('content')).toBeTruthy()
 
-          expect($('link[rel="canonical"]').attr('href')).toBe(
-            `${origin}${canonical}`,
-          )
+            expect($('link[rel="canonical"]').attr('href')).toBe(`${origin}${canonical}`)
 
-          expect($('link[hreflang="en-CA"]').attr('href')).toBe(
-            `${origin}${englishPath}`,
-          )
-          expect($('link[hreflang="fr-CA"]').attr('href')).toBe(
-            `${origin}${frenchPath}`,
-          )
-          expect($('link[hreflang="x-default"]').attr('href')).toBe(
-            `${origin}${englishPath}`,
-          )
-        })
+            expect($('link[hreflang="en-CA"]').attr('href')).toBe(`${origin}${englishPath}`)
+            expect($('link[hreflang="fr-CA"]').attr('href')).toBe(`${origin}${frenchPath}`)
+            expect($('link[hreflang="x-default"]').attr('href')).toBe(`${origin}${englishPath}`)
+          },
+        )
 
         test('renders French instructions and interpolated years', async () => {
           const response = await request(app).get(frenchPath)
           const $ = cheerio.load(response.text)
           const year = getCurrentHolidayYear()
 
-          expect($('main').text()).toContain(
-            'Il existe deux façons d’ajouter les jours fériés',
-          )
-          expect($('main').text()).toContain(
-            `Les jours fériés de ${year} et ${year + 1}`,
-          )
-          expect($('main').text()).toContain(
-            `Ceux de ${year + 2} seront ajoutés automatiquement`,
-          )
+          expect($('main').text()).toContain('Il existe deux façons d’ajouter les jours fériés')
+          expect($('main').text()).toContain(`Les jours fériés de ${year} et ${year + 1}`)
+          expect($('main').text()).toContain(`Ceux de ${year + 2} seront ajoutés automatiquement`)
         })
 
         test('uses French province names and button labels', async () => {
@@ -1290,9 +1053,7 @@ describe('Test ui responses', () => {
 
           expect($('.key').text()).toContain('Colombie-Britannique')
 
-          expect($('a[href="/fr/ics/BC?cd=true"]').text()).toContain(
-            'Jours fériés (BC)',
-          )
+          expect($('a[href="/fr/ics/BC?cd=true"]').text()).toContain('Jours fériés (BC)')
         })
 
         test('uses French calendar URLs and the French federal information page', async () => {
@@ -1305,9 +1066,7 @@ describe('Test ui responses', () => {
 
           expect($(`a[href="${origin}/fr/ics"]`)).toHaveLength(1)
 
-          expect(
-            $('a[href="/fr/les-jours-feries-federaux-sappliquent-ils-a-moi"]'),
-          ).toHaveLength(1)
+          expect($('a[href="/fr/les-jours-feries-federaux-sappliquent-ils-a-moi"]')).toHaveLength(1)
         })
 
         test('preserves English calendar URLs', async () => {
@@ -1325,9 +1084,7 @@ describe('Test ui responses', () => {
           const $ = cheerio.load(response.text)
 
           expect($('a[href="#import-holidays"]')).toHaveLength(1)
-          expect($('a[href="#import-holidays"]').attr('aria-label')).toContain(
-            'instructions',
-          )
+          expect($('a[href="#import-holidays"]').attr('aria-label')).toContain('instructions')
           expect($('#import-holidays')).toHaveLength(1)
           expect($('.visuallyHidden').length).toBeGreaterThan(0)
           expect($('ol li')).toHaveLength(4)
@@ -1377,13 +1134,9 @@ describe('Test ui responses', () => {
           expect($('h1').text()).toBe(heading)
           expect($('title').text()).toBe(title)
 
-          expect($('link[rel="canonical"]').attr('href')).toBe(
-            `${origin}${canonical}`,
-          )
+          expect($('link[rel="canonical"]').attr('href')).toBe(`${origin}${canonical}`)
 
-          expect($('meta[property="og:url"]').attr('content')).toBe(
-            `${origin}${canonical}`,
-          )
+          expect($('meta[property="og:url"]').attr('content')).toBe(`${origin}${canonical}`)
 
           expect($('link[hreflang="en-CA"]').attr('href')).toBe(
             `${origin}/do-federal-holidays-apply-to-me`,
@@ -1441,13 +1194,9 @@ describe('Test ui responses', () => {
           expect($('h1').text()).toBe(heading)
           expect($('title').text()).toBe(title)
 
-          expect($('link[rel="canonical"]').attr('href')).toBe(
-            `${origin}${canonical}`,
-          )
+          expect($('link[rel="canonical"]').attr('href')).toBe(`${origin}${canonical}`)
 
-          expect($('meta[property="og:url"]').attr('content')).toBe(
-            `${origin}${canonical}`,
-          )
+          expect($('meta[property="og:url"]').attr('content')).toBe(`${origin}${canonical}`)
 
           expect($('link[hreflang="en-CA"]').attr('href')).toBe(
             `${origin}/optional-holidays-in-canada`,
@@ -1512,9 +1261,9 @@ describe('Test ui responses', () => {
       '/',
       `/${nextYear}`,
       '/federal',
-      `/federal/${nextYear}`,
+      `/federal/${federalNextYear}`,
       '/provinces/AB',
-      `/provinces/AB/${nextYear}`,
+      `/provinces/AB/${abNextYear}`,
     ]
     sourceURLs.map((url) => {
       test(`should return an external source for "${url}"`, async () => {
@@ -1570,46 +1319,33 @@ describe('Language switcher routes', () => {
     // Province pages
     ['/provinces/QC', '/fr/provinces/QC', 'fr', 'Français'],
     ['/fr/provinces/QC', '/provinces/QC', 'en', 'English'],
-    [
-      '/provinces/QC/2027',
-      '/fr/provinces/QC/2027',
-      'fr',
-      'Français',
-    ],
-    [
-      '/fr/provinces/QC/2027',
-      '/provinces/QC/2027',
-      'en',
-      'English',
-    ],
+    [`/provinces/QC/${qcNextYear}`, `/fr/provinces/QC/${qcNextYear}`, 'fr', 'Français'],
+    [`/fr/provinces/QC/${qcNextYear}`, `/provinces/QC/${qcNextYear}`, 'en', 'English'],
 
     // Federal pages
-    ['/federal/2027', '/fr/federal/2027', 'fr', 'Français'],
-    ['/fr/federal/2027', '/federal/2027', 'en', 'English'],
+    [`/federal/${federalNextYear}`, `/fr/federal/${federalNextYear}`, 'fr', 'Français'],
+    [`/fr/federal/${federalNextYear}`, `/federal/${federalNextYear}`, 'en', 'English'],
 
     // Home pages
     ['/', '/fr/', 'fr', 'Français'],
     ['/en/', '/fr/', 'fr', 'Français'],
     ['/fr/', '/', 'en', 'English'],
-  ])(
-    '%s links to %s',
-    async (path, destination, targetLang, name) => {
-      const response = await request(app).get(path)
-      const $ = cheerio.load(response.text)
+  ])('%s links to %s', async (path, destination, targetLang, name) => {
+    const response = await request(app).get(path)
+    const $ = cheerio.load(response.text)
 
-      expect(response.statusCode).toBe(200)
+    expect(response.statusCode).toBe(200)
 
-      const switcher = $('.language-switcher a')
+    const switcher = $('.language-switcher a')
 
-      expect(switcher).toHaveLength(1)
-      expect(switcher.attr('href')).toBe(destination)
-      expect(switcher.attr('lang')).toBe(targetLang)
-      expect(switcher.attr('aria-label')).toBe(name)
+    expect(switcher).toHaveLength(1)
+    expect(switcher.attr('href')).toBe(destination)
+    expect(switcher.attr('lang')).toBe(targetLang)
+    expect(switcher.attr('aria-label')).toBe(name)
 
-      // Never intentionally link to a /en alias.
-      expect(switcher.attr('href')).not.toMatch(/^\/en(?:\/|$)/)
-    },
-  )
+    // Never intentionally link to a /en alias.
+    expect(switcher.attr('href')).not.toMatch(/^\/en(?:\/|$)/)
+  })
 
   test('current-year URL switches to the canonical equivalent', async () => {
     const year = getCurrentHolidayYear('QC')
@@ -1631,7 +1367,9 @@ describe('French error page tests', () => {
     expect($('html').attr('lang')).toBe('fr')
     expect($('h1').text()).toBe('404')
     expect($('title').text()).toBe('Erreur : 404 — Canada Holidays')
-    expect($('main p').text()).toBe('Oups ! Cette page n’existe pas. Et si vous retourniez à l’accueil ? 👇')
+    expect($('main p').text()).toBe(
+      'Oups ! Cette page n’existe pas. Et si vous retourniez à l’accueil ? 👇',
+    )
     expect($('meta[name="description"]').attr('content')).toBe('Oups ! Cette page n’existe pas.')
     expect($('link[rel="canonical"]')).toHaveLength(0)
     expect($('.language-switcher')).toHaveLength(0)

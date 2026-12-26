@@ -3,7 +3,7 @@ const cheerio = require('cheerio')
 const request = require('supertest')
 
 const DBconfig = require('../../config/better-sqlite3-helper.config')
-const { ALLOWED_YEARS } = require('../../config/vars.config')
+const { ALLOWED_YEARS, PROVINCE_IDS } = require('../../config/vars.config')
 const { getCurrentHolidayYear } = require('../../dates')
 const app = require('../../server.js')
 
@@ -12,21 +12,6 @@ DB(DBconfig)
 
 describe('Test /api responses', () => {
   const currentYear = getCurrentHolidayYear()
-
-  const expectProvinceKeys = (withHolidays = true) => {
-    const holidays = { holidays: expect.any(Array), nextHoliday: expect.any(Object) }
-    return Object.assign(
-      {},
-      {
-        id: expect.any(String),
-        nameEn: expect.any(String),
-        nameFr: expect.any(String),
-        sourceLink: expect.any(String),
-        sourceEn: expect.any(String),
-      },
-      withHolidays ? holidays : {},
-    )
-  }
 
   const expectHolidayKeys = (withProvinces = true) => {
     const provinces = { provinces: expect.any(Array) }
@@ -105,13 +90,9 @@ describe('Test /api responses', () => {
 
         expect($('meta[name="description"]').attr('content')).toBe(description)
         expect($('meta[property="og:title"]').attr('content')).toBe(title)
-        expect($('meta[property="og:url"]').attr('content')).toBe(
-          `${origin}${canonical}`,
-        )
+        expect($('meta[property="og:url"]').attr('content')).toBe(`${origin}${canonical}`)
 
-        expect($('link[rel="canonical"]').attr('href')).toBe(
-          `${origin}${canonical}`,
-        )
+        expect($('link[rel="canonical"]').attr('href')).toBe(`${origin}${canonical}`)
 
         expect($('link[hreflang="en-CA"]').attr('href')).toBe(`${origin}/api`)
         expect($('link[hreflang="fr-CA"]').attr('href')).toBe(`${origin}/fr/api`)
@@ -120,9 +101,7 @@ describe('Test /api responses', () => {
     )
 
     test('does not use the request Host header to generate API links', async () => {
-      const response = await request(app)
-        .get('/api/v1/')
-        .set('Host', 'attacker.example')
+      const response = await request(app).get('/api/v1/').set('Host', 'attacker.example')
 
       expect(response.statusCode).toBe(200)
 
@@ -177,17 +156,28 @@ describe('Test /api responses', () => {
   })
 
   describe('for /api/v1/provinces path', () => {
-    test('it should return all provinces', async () => {
-      const response = await request(app).get('/api/v1/provinces')
+    afterEach(() => {
+      jest.restoreAllMocks()
+    })
+
+    test.each([
+      ['2026-12-25', 'Christmas Day', PROVINCE_IDS],
+      ['2026-12-27', 'Boxing Day', ['NL', 'ON']],
+      ['2026-12-29', undefined, []],
+    ])('returns nextHoliday only where one remains in 2026 on %s', async (today, nameEn, ids) => {
+      jest.spyOn(Date, 'now').mockReturnValue(Date.parse(`${today}T17:00:00Z`))
+      const response = await request(app).get('/api/v1/provinces?year=2026')
       expect(response.statusCode).toBe(200)
 
-      let { provinces } = JSON.parse(response.text)
-
-      provinces.map((province) => {
-        let provinceExpect = expectProvinceKeys()
-        provinceExpect.nextHoliday = expect.objectContaining(expectHolidayKeys(false))
-        expect(province).toEqual(expect.objectContaining(provinceExpect))
-      })
+      const { provinces } = response.body
+      expect(provinces.map((p) => p.id).sort()).toEqual([...PROVINCE_IDS].sort())
+      for (const province of provinces) {
+        if (ids.includes(province.id)) {
+          expect(province.nextHoliday).toMatchObject({ ...expectHolidayKeys(false), nameEn })
+        } else {
+          expect(province).not.toHaveProperty('nextHoliday')
+        }
+      }
     })
 
     test('it should return the right number of holidays per province', async () => {
@@ -213,11 +203,19 @@ describe('Test /api responses', () => {
       let { provinces } = JSON.parse(response.text)
       expect(provinces.length).toBe(Object.keys(provinceHolidayLength).length)
 
-      provinces.map((province) => {
+      for (const province of provinces) {
+        expect(province).toMatchObject({
+          id: expect.any(String),
+          nameEn: expect.any(String),
+          nameFr: expect.any(String),
+          sourceLink: expect.any(String),
+          sourceEn: expect.any(String),
+          holidays: expect.any(Array),
+        })
         expect(`${province.id} ${province.holidays.length}`).toEqual(
           `${province.id} ${provinceHolidayLength[province.id]}`,
         )
-      })
+      }
     })
   })
 
@@ -228,17 +226,15 @@ describe('Test /api responses', () => {
 
       let { province } = JSON.parse(response.text)
 
-      let expected = {
+      expect(province).toMatchObject({
         id: 'NB',
         nameEn: 'New Brunswick',
         nameFr: 'Nouveau-Brunswick',
         holidays: expect.any(Array),
-      }
+      })
 
-      const year = new Date(Date.now()).getUTCFullYear()
-      if (year === getCurrentHolidayYear('NB')) expected['nextHoliday'] = expect.any(Object)
-
-      expect(province).toMatchObject(expected)
+      const today = new Date(Date.now()).toISOString().slice(0, 10)
+      expect(province.nextHoliday).toEqual(province.holidays.find((h) => h.observedDate >= today))
     })
 
     const badIDs = ['nb', 'Nb', 'FAKE']
@@ -370,7 +366,7 @@ describe('Test /api responses', () => {
       const yesOptional = ['1', 'true']
       yesOptional.map((val) => {
         test(`it should return Terry Fox Day and Heritage Day for “?optional=${val}”`, async () => {
-          const response = await request(app).get(`/api/v1/holidays?optional=${val}`)
+          const response = await request(app).get(`/api/v1/holidays?year=2026&optional=${val}`)
           expect(response.statusCode).toBe(200)
 
           let { holidays } = JSON.parse(response.text)
@@ -383,16 +379,13 @@ describe('Test /api responses', () => {
           expect(heritageDay.id).toBe(24)
           expect(heritageDay).toMatchObject({
             id: 24,
-            date: heritageDay.date,
+            date: '2026-08-03',
             nameEn: 'Heritage Day',
             nameFr: 'Jour d’Héritage',
             federal: 0,
-            observedDate: heritageDay.observedDate,
+            observedDate: '2026-08-03',
             provinces: expect.any(Array),
           })
-
-          let [heritageDayYear, heritageDayMonth] = heritageDay.date.split('-')
-          expect(`${heritageDayYear}-${heritageDayMonth}`).toBe(`${currentYear}-08`)
 
           expect(heritageDay.provinces.length).toBe(1)
           expect(heritageDay.provinces[0].nameEn).toBe('Alberta')
@@ -406,16 +399,13 @@ describe('Test /api responses', () => {
           expect(terryFoxDay.id).toBe(25)
           expect(terryFoxDay).toMatchObject({
             id: 25,
-            date: terryFoxDay.date,
+            date: '2026-08-03',
             nameEn: 'Terry Fox Day',
             nameFr: 'Journée Terry Fox',
             federal: 0,
-            observedDate: terryFoxDay.observedDate,
+            observedDate: '2026-08-03',
             provinces: expect.any(Array),
           })
-
-          let [terryFoxYear, terryFoxMonth] = terryFoxDay.date.split('-')
-          expect(`${terryFoxYear}-${terryFoxMonth}`).toBe(`${currentYear}-08`)
 
           expect(terryFoxDay.provinces.length).toBe(1)
           expect(terryFoxDay.provinces[0].nameEn).toBe('Manitoba')
@@ -432,15 +422,11 @@ describe('Test /api responses', () => {
           let { holidays } = JSON.parse(response.text)
 
           // Heritage Day is no longer here
-          const heritageDay = holidays.find(
-            (h) => h.id === 24,
-          )
+          const heritageDay = holidays.find((h) => h.id === 24)
           expect(heritageDay).not.toBeDefined()
 
           // Terry Fox Day is no longer here
-          const terryFoxDay = holidays.find(
-            (h) => h.id === 25,
-          )
+          const terryFoxDay = holidays.find((h) => h.id === 25)
           expect(terryFoxDay).not.toBeDefined()
         })
       })
@@ -505,9 +491,7 @@ describe('Test /api responses', () => {
       const response = await request(app).get('/api/v1/holidays/1')
       expect(response.statusCode).toBe(200)
 
-      const qc = response.body.holiday.provinces.find(
-        (province) => province.id === 'QC',
-      )
+      const qc = response.body.holiday.provinces.find((province) => province.id === 'QC')
 
       expect(qc.sourceFr).toBe('Jours fériés au Québec')
       expect(qc.sourceLink).toBe(qc.sourceLinkEn)
@@ -591,18 +575,18 @@ describe('Test /api responses', () => {
 
   describe('for /api/v1/holidays/:holidayId path', () => {
     test('it should return a holiday for a good ID: 35', async () => {
-      const response = await request(app).get('/api/v1/holidays/35')
+      const response = await request(app).get('/api/v1/holidays/35?year=2026')
       expect(response.statusCode).toBe(200)
 
       let { holiday } = JSON.parse(response.text)
 
       expect(holiday).toMatchObject({
         id: 35,
-        date: `${currentYear}-12-26`,
+        date: '2026-12-26',
         nameEn: 'Boxing Day',
         nameFr: 'Lendemain de Noël',
         federal: 1,
-        observedDate: `${currentYear}-12-28`,
+        observedDate: '2026-12-28',
         provinces: expect.any(Array),
       })
     })
@@ -616,18 +600,18 @@ describe('Test /api responses', () => {
     })
 
     test('it should a holiday object for an optional holiday: 2 when ?optional=true', async () => {
-      const response = await request(app).get('/api/v1/holidays/2?optional=true')
+      const response = await request(app).get('/api/v1/holidays/2?year=2026&optional=true')
       expect(response.statusCode).toBe(200)
 
       let { holiday } = JSON.parse(response.text)
 
       expect(holiday).toMatchObject({
         id: 2,
-        date: `${currentYear}-01-02`,
+        date: '2026-01-02',
         nameEn: 'Day after New Year’s',
         nameFr: 'Lendemain du Jour de l’An',
         federal: 0,
-        observedDate: `${currentYear}-01-02`,
+        observedDate: '2026-01-02',
         provinces: expect.any(Array),
       })
     })
@@ -664,11 +648,9 @@ describe('Test /api responses', () => {
     })
 
     describe('with ?years=', () => {
-      const representativeYears = [...new Set([
-        ALLOWED_YEARS[0],
-        currentYear,
-        ALLOWED_YEARS[ALLOWED_YEARS.length - 1],
-      ])]
+      const representativeYears = [
+        ...new Set([ALLOWED_YEARS[0], currentYear, ALLOWED_YEARS[ALLOWED_YEARS.length - 1]]),
+      ]
       representativeYears.map((year) => {
         test(`${year} it should a holiday with the right dateString`, async () => {
           const response = await request(app).get(`/api/v1/holidays/16?year=${year}`)

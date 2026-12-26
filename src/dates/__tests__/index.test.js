@@ -694,7 +694,9 @@ describe('Test displayDate', () => {
   })
 
   test('formats weekdays in French', () => {
-    expect(displayDate('2019-01-01', { weekday: true, locale: 'fr' })).toEqual('1\u00a0janvier, mardi')
+    expect(displayDate('2019-01-01', { weekday: true, locale: 'fr' })).toEqual(
+      '1\u00a0janvier, mardi',
+    )
   })
 })
 
@@ -704,9 +706,7 @@ describe('Test relativeDate', () => {
   })
 
   const mockToday = () => {
-    jest.spyOn(Date, 'now').mockReturnValue(
-      new Date(2026, 0, 1, 12).getTime(),
-    )
+    jest.spyOn(Date, 'now').mockReturnValue(new Date(2026, 0, 1, 12).getTime())
   }
 
   test('defaults to English for today', () => {
