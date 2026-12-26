@@ -4,6 +4,8 @@ const Content = require('../components/Content.js')
 const Details = require('../components/Details.js')
 const Layout = require('../components/Layout.js')
 const { pathFor } = require('../config/routes.config')
+const { ALLOWED_YEARS } = require('../config/vars.config')
+const { getCurrentHolidayYear } = require('../dates')
 const { getRichTranslator, getTranslator } = require('../i18n')
 const { theme } = require('../styles')
 const { html } = require('../utils')
@@ -32,6 +34,7 @@ const API = ({ data: { locale = 'en' } = {}, alternatePaths }) => {
   const apiUrl = 'https://canada-holidays.ca/api/v1/'
   const githubUrl = t('pages.api.links.github')
   const specUrl = t('pages.api.links.spec')
+  const currentYear = getCurrentHolidayYear()
 
   return html`
     <${Layout} route="/api" locale=${locale} alternatePaths=${alternatePaths}>
@@ -47,9 +50,7 @@ const API = ({ data: { locale = 'en' } = {}, alternatePaths }) => {
         <p>
           <span aria-hidden="true">👉</span>${' '}
           <strong>
-            <a class=${linkStyle} href=${apiUrl} target="_blank" rel="noopener">
-              ${apiUrl}
-            </a>
+            <a class=${linkStyle} href=${apiUrl} target="_blank" rel="noopener"> ${apiUrl} </a>
           </strong>
         </p>
 
@@ -61,7 +62,13 @@ const API = ({ data: { locale = 'en' } = {}, alternatePaths }) => {
           <li>${t('pages.api.federalHolidays')}</li>
           <li>${t('pages.api.nationalHolidays')}</li>
           <li>${t('pages.api.nextHoliday')}</li>
-          <li dangerouslySetInnerHTML=${rich('pages.api.years')} />
+          <li
+            dangerouslySetInnerHTML=${rich('pages.api.years', {
+              firstYear: ALLOWED_YEARS[0],
+              lastYear: ALLOWED_YEARS.at(-1),
+              currentYear,
+            })}
+          />
         </ul>
 
         <${Details}

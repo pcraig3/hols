@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- The year picker is dynamically updated based on the current date.
+- The API documentation explains year-end behaviour.
+- Newfoundland and Labrador’s holiday source now links to its Holiday Policy.
+
+### Fixed
+
+- API requests without a year now roll over after the last observed holiday for the region.
+- `/api/v1/provinces` keeps a common holiday year and can return next year’s `nextHoliday` when no year is specified.
+- Optional holidays are marked only in the regions where they are optional.
+
 ## [3.35.2] - 2026-12-15
 
 ### Changed
@@ -334,7 +348,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added a bunch of tests for the new dates
 - Updated sitemap with new days
 
-
 ## [3.18.3] - 2022-12-27
 
 ### Removed
@@ -385,7 +398,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The little details/summary for Boxing Day 2022 claimed that it was observed on Monday, which is not the case.
 
-
 ## [3.17.3] - 2022-09-21
 
 ### Updated
@@ -396,7 +408,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - It was not working to return holidays for a province in another year than this year with optional=true
-  - Now it is working though. 
+  - Now it is working though.
   - This is a follow-up on `3.17.1` where I missed this part of the app.
 
 ## [3.17.2] - 2022-09-19
@@ -549,11 +561,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Return /ics paths without "Content-disposition" header by default
 - Don't include "download" attribute on "add to calendar" links
-- Use CalButton on "Add holidays" page instead of custom button  
+- Use CalButton on "Add holidays" page instead of custom button
 
 ### Fixed
 
-- Only add event listener to nextHolidayLink if found on page 
+- Only add event listener to nextHolidayLink if found on page
 
 ## [3.9.0] - 2021-12-05
 
@@ -729,7 +741,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- rel="noopener" for target=_blank links offsite
+- rel="noopener" for target=\_blank links offsite
 - add cloudflare beacon script to CSP
 - a11y: no tabbed focus on the date in the header
 

@@ -97,8 +97,8 @@ VALUES (
 INSERT INTO Source (regionId, sourceEn, sourceLinkEn)
 VALUES (
   'NL',
-  '2026 Paid Holidays',
-  'https://www.gov.nl.ca/exec/tbs/2026-paid-holidays-2/'
+  'Holiday Policy',
+  'https://www.gov.nl.ca/exec/tbs/policies/working-hours/holidays/'
 );
 
 -- Nova Scotia
