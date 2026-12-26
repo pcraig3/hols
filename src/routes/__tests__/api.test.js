@@ -5,6 +5,7 @@ const request = require('supertest')
 const DBconfig = require('../../config/better-sqlite3-helper.config')
 const { ALLOWED_YEARS, PROVINCE_IDS } = require('../../config/vars.config')
 const { getCurrentHolidayYear } = require('../../dates')
+const yearEndCases = require('../../fixtures/year-end')
 const app = require('../../server.js')
 
 // The first call creates the global instance with your settings
@@ -164,16 +165,17 @@ describe('Test /api responses', () => {
       jest.restoreAllMocks()
     })
 
-    test.each([
-      ['ON', 2026, 'Boxing Day', '2026-12-28'],
-      ['BC', 2027, 'New Year’s Day', '2027-01-01'],
-      ['NL', 2026, 'Boxing Day', '2026-12-28'],
-    ])('defaults %s to its own holiday year', async (id, year, nameEn, observedDate) => {
-      mockDate('2026-12-27')
-      const { body } = await request(app).get(`/api/v1/provinces/${id}`).expect(200)
+    test.each(yearEndCases)('uses each province’s holiday year on %s', async (day, canada, bc) => {
+      mockDate(day)
+      const expected = { ON: canada, BC: bc, NL: canada }
 
-      expect(body.province.holidays[0].date).toBe(`${year}-01-01`)
-      expect(body.province.nextHoliday).toMatchObject({ nameEn, observedDate })
+      for (const [id, holiday] of Object.entries(expected)) {
+        const { body } = await request(app).get(`/api/v1/provinces/${id}`).expect(200)
+        const year = holiday.date.slice(0, 4)
+
+        expect(body.province.holidays[0].date).toBe(`${year}-01-01`)
+        expect(body.province.nextHoliday).toMatchObject(holiday)
+      }
     })
 
     test.each([
@@ -227,19 +229,22 @@ describe('Test /api responses', () => {
       expect(body.province).not.toHaveProperty('nextHoliday')
     })
 
-    test.each([
-      ['2026-12-27', 2026],
-      ['2026-12-29', 2027],
-    ])('uses the national holiday year on %s', async (day, year) => {
+    test.each(yearEndCases)('uses the national holiday year on %s', async (day, canada, bc) => {
       mockDate(day)
+      const year = canada.date.slice(0, 4)
       const holidays = await request(app).get('/api/v1/holidays').expect(200)
       const newYear = await request(app).get('/api/v1/holidays/1').expect(200)
       const provinces = await request(app).get('/api/v1/provinces').expect(200)
 
       expect(holidays.body.holidays[0].date).toBe(`${year}-01-01`)
       expect(newYear.body.holiday.date).toBe(`${year}-01-01`)
+      expect(provinces.body.provinces).toHaveLength(PROVINCE_IDS.length)
+
+      // All lists use Canada's year. Only nextHoliday can look ahead to the next year.
       for (const province of provinces.body.provinces) {
+        const expected = ['ON', 'NL'].includes(province.id) ? canada : bc
         expect(province.holidays[0].date).toBe(`${year}-01-01`)
+        expect(province.nextHoliday).toMatchObject(expected)
       }
     })
   })
