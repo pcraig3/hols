@@ -176,6 +176,33 @@ describe('Test /api responses', () => {
       expect(body.province.nextHoliday).toMatchObject({ nameEn, observedDate })
     })
 
+    test.each([
+      ['', ['NL', 'ON']],
+      ['?optional=false', ['NL', 'ON']],
+      ['?optional=true', ['AB', 'BC', 'MB', 'NB', 'NL', 'NS', 'ON']],
+    ])(
+      'keeps 2026 holidays and fills in nextHoliday for /provinces%s',
+      async (query, boxingDayIds) => {
+        mockDate('2026-12-27')
+        const { body } = await request(app).get(`/api/v1/provinces${query}`).expect(200)
+
+        expect(body.provinces.map((p) => p.id).sort()).toEqual([...PROVINCE_IDS].sort())
+
+        for (const province of body.provinces) {
+          expect(province.holidays.length).toBeGreaterThan(0)
+          for (const holiday of province.holidays) {
+            expect(holiday.date).toMatch(/^2026-/)
+          }
+
+          const expected = boxingDayIds.includes(province.id)
+            ? { nameEn: 'Boxing Day', date: '2026-12-26', observedDate: '2026-12-28' }
+            : { nameEn: 'New Year’s Day', date: '2027-01-01', observedDate: '2027-01-01' }
+
+          expect(province.nextHoliday).toMatchObject(expected)
+        }
+      },
+    )
+
     test('an explicit year overrides the BC default', async () => {
       mockDate('2026-12-27')
       const { body } = await request(app).get('/api/v1/provinces/BC?year=2026').expect(200)

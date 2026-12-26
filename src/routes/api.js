@@ -8,7 +8,7 @@ const apiRouter = express.Router()
 const v1Router = express.Router()
 
 const { getHolidaysWithProvinces, getProvincesWithHolidays } = require('../queries')
-const { dbmw } = require('../utils')
+const { array2Obj, dbmw, getRequestYear } = require('../utils')
 const renderApiPage = require('./api-page')
 
 // Import the express-openapi-validator library
@@ -26,7 +26,28 @@ v1Router.use(
 )
 
 // 5. Define routes using Express
-v1Router.get('/provinces', dbmw(getProvincesWithHolidays), (req, res) => {
+const getAllProvinces = (req, res, next) => {
+  const query = (db, options) => {
+    const provinces = getProvincesWithHolidays(db, options)
+
+    if (getRequestYear(req) !== undefined || provinces.every((p) => p.nextHoliday)) {
+      return provinces
+    }
+
+    // Keep the national year's holiday lists, even if a province has already rolled over.
+    const nextYear = array2Obj(getProvincesWithHolidays(db, { ...options, year: options.year + 1 }))
+
+    for (const province of provinces) {
+      province.nextHoliday ??= nextYear[province.id].nextHoliday
+    }
+
+    return provinces
+  }
+
+  return dbmw(query)(req, res, next)
+}
+
+v1Router.get('/provinces', getAllProvinces, (req, res) => {
   return res.send({ provinces: res.locals.rows })
 })
 
@@ -49,9 +70,7 @@ v1Router.get('/holidays/:holidayId', dbmw(getHolidaysWithProvinces), (req, res) 
 
 v1Router.get('/', (_req, res) => {
   const baseUrl =
-    process.env.NODE_ENV === 'production'
-      ? 'https://canada-holidays.ca'
-      : 'http://localhost:3000'
+    process.env.NODE_ENV === 'production' ? 'https://canada-holidays.ca' : 'http://localhost:3000'
 
   return res.send({
     message:
