@@ -787,15 +787,9 @@ describe('Test getCurrentHolidayYear', () => {
     expect(getCurrentHolidayYear('NB')).toEqual(2021)
   })
 
-  test('returns 2021 for December 28th, 2020 for ON', () => {
+  test('returns 2020 for December 28th, 2020 for ON', () => {
     mockDate('2020-12-28')
     expect(getCurrentHolidayYear('ON')).toEqual(2020)
-  })
-
-  // pretty sure this test is being skipped because it depends what time of day you run it
-  test.skip('returns 2021 for December 29th, 2020', () => {
-    mockDate('2020-12-29')
-    expect(getCurrentHolidayYear()).toEqual(2020)
   })
 
   test('returns 2021 for December 29th, 2020 at 5 am', () => {
