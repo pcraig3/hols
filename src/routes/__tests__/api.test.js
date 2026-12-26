@@ -203,6 +203,22 @@ describe('Test /api responses', () => {
       },
     )
 
+    test('sets the Boxing Day optional flag per province', async () => {
+      mockDate('2026-12-27')
+      const { body } = await request(app)
+        .get('/api/v1/provinces?year=2026&optional=true')
+        .expect(200)
+
+      for (const id of ['AB', 'BC', 'MB', 'NB', 'NS', 'NL', 'ON']) {
+        const province = body.provinces.find((p) => p.id === id)
+        const boxingDay = province.holidays.find((h) => h.nameEn === 'Boxing Day')
+        const optional = ['NL', 'ON'].includes(id) ? undefined : 1
+
+        expect(boxingDay.optional).toBe(optional)
+        expect(province.nextHoliday).toEqual(boxingDay)
+      }
+    })
+
     test('an explicit year overrides the BC default', async () => {
       mockDate('2026-12-27')
       const { body } = await request(app).get('/api/v1/provinces/BC?year=2026').expect(200)
@@ -392,6 +408,17 @@ describe('Test /api responses', () => {
   })
 
   describe('for /api/v1/holidays path', () => {
+    test('keeps Alberta optional for Boxing Day but not Christmas Day', async () => {
+      const { body } = await request(app)
+        .get('/api/v1/holidays?year=2026&optional=true')
+        .expect(200)
+      const christmas = body.holidays.find((h) => h.nameEn === 'Christmas Day')
+      const boxingDay = body.holidays.find((h) => h.nameEn === 'Boxing Day')
+
+      expect(christmas.provinces.find((p) => p.id === 'AB')).not.toHaveProperty('optional')
+      expect(boxingDay.provinces.find((p) => p.id === 'AB').optional).toBe(1)
+    })
+
     test('it should return all holidays', async () => {
       const response = await request(app).get('/api/v1/holidays')
       expect(response.statusCode).toBe(200)

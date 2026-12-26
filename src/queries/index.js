@@ -14,21 +14,15 @@ const provinceWithSourcesSql = `
 `
 
 const _getProvinces = (db) => {
-  return db()
-    .prepare(`${provinceWithSourcesSql} ORDER BY p.id ASC;`)
-    .all()
+  return db().prepare(`${provinceWithSourcesSql} ORDER BY p.id ASC;`).all()
 }
 
 const _getProvinceById = (db, provinceId) => {
-  return db()
-    .prepare(`${provinceWithSourcesSql} WHERE p.id = ? ORDER BY p.id ASC;`)
-    .all(provinceId)
+  return db().prepare(`${provinceWithSourcesSql} WHERE p.id = ? ORDER BY p.id ASC;`).all(provinceId)
 }
 
 const getProvinces = (db, { provinceId } = {}) => {
-  const provinces = provinceId
-    ? _getProvinceById(db, provinceId)
-    : _getProvinces(db)
+  const provinces = provinceId ? _getProvinceById(db, provinceId) : _getProvinces(db)
 
   return provinces.map((province) => {
     // Omit unavailable French translations
@@ -40,9 +34,7 @@ const getProvinces = (db, { provinceId } = {}) => {
 }
 
 const getSource = (db, regionId) => {
-  return db()
-    .prepare('SELECT * FROM Source WHERE regionId = ?;')
-    .get(regionId)
+  return db().prepare('SELECT * FROM Source WHERE regionId = ?;').get(regionId)
 }
 
 const _getHolidays = (db) => db().prepare('SELECT * FROM Holiday ORDER BY id ASC;').all()
@@ -130,16 +122,16 @@ const getProvincesWithHolidays = (db, { provinceId, year, optional }) => {
 
   const phs = _getProvinceHolidays(db, { optional })
 
-  phs.map((ph) => {
-    // if the holiday does not exist in holidaysObj, it was removed (probably it is too early or expired)
-    if (provincesObj[ph.provinceId] && holidaysObj[ph.holidayId]) {
-      if (ph.optional) {
-        holidaysObj[ph.holidayId]['optional'] = 1
-      }
+  for (const ph of phs) {
+    const province = provincesObj[ph.provinceId]
+    const holiday = holidaysObj[ph.holidayId]
 
-      provincesObj[ph.provinceId].holidays.push(holidaysObj[ph.holidayId])
-    }
-  })
+    // Skip provinces outside the requested region and holidays that didn't exist in the requested year
+    if (!province || !holiday) continue
+
+    // Copy optional holidays so the optional flag doesn't affect other provinces
+    province.holidays.push(ph.optional ? { ...holiday, optional: 1 } : holiday)
+  }
 
   // mutates the object, adds a "nextHoliday" key
   getNextHoliday(Object.values(provincesObj))
@@ -155,14 +147,16 @@ const getHolidaysWithProvinces = (db, { holidayId, federal, year, optional }) =>
 
   const phs = _getProvinceHolidays(db, { optional })
 
-  phs.map((ph) => {
-    if (holidaysObj[ph.holidayId]) {
-      if (ph.optional) {
-        provincesObj[ph.provinceId]['optional'] = 1
-      }
-      holidaysObj[ph.holidayId].provinces.push(provincesObj[ph.provinceId])
-    }
-  })
+  for (const ph of phs) {
+    const province = provincesObj[ph.provinceId]
+    const holiday = holidaysObj[ph.holidayId]
+
+    // Skip holidays excluded by the query filters or that didn't exist in the requested year
+    if (!province || !holiday) continue
+
+    // Copy optional provinces so the optional flag doesn't affect other holidays
+    holiday.provinces.push(ph.optional ? { ...province, optional: 1 } : province)
+  }
 
   // loop through holidays and remove any with empty provinces that are not federal
   const holidays = Object.values(holidaysObj).filter((h) => {
