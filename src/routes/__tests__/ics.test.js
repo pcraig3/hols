@@ -11,6 +11,7 @@ DB(DBconfig)
 
 describe('Test ics responses', () => {
   const currentYear = getCurrentHolidayYear()
+  const BAD_YEARS = [ALLOWED_YEARS[0] - 1, ALLOWED_YEARS.at(-1) + 1]
   const realDateNow = Date.now
 
   afterEach(() => {
@@ -24,9 +25,7 @@ describe('Test ics responses', () => {
   const getICSYears = (ics) => {
     return [
       ...new Set(
-        [...ics.matchAll(/DTSTART;VALUE=DATE:(\d{4})\d{4}/g)].map((match) =>
-          parseInt(match[1]),
-        ),
+        [...ics.matchAll(/DTSTART;VALUE=DATE:(\d{4})\d{4}/g)].map((match) => parseInt(match[1])),
       ),
     ]
   }
@@ -48,7 +47,8 @@ describe('Test ics responses', () => {
         const response = await request(app).get(`/ics${path}?cd=true`)
         expect(response.statusCode).toBe(200)
         expect(response.headers['content-disposition']).toEqual(
-          `attachment; filename=canada-holidays-${path ? `${path.substring(1)}-` : ''
+          `attachment; filename=canada-holidays-${
+            path ? `${path.substring(1)}-` : ''
           }${currentYear}-${currentYear + 1}.ics`,
         )
       })
@@ -64,7 +64,6 @@ describe('Test ics responses', () => {
       })
     })
 
-    const BAD_YEARS = ['2012', '2039']
     BAD_YEARS.map((badYear) => {
       test(`it should return 302 for unsupported year "/ics/${badYear}"`, async () => {
         const response = await request(app).get(`/ics/${badYear}`)
@@ -103,7 +102,6 @@ describe('Test ics responses', () => {
         })
       })
 
-      const BAD_YEARS = ['2012', '2039']
       BAD_YEARS.map((badYear) => {
         test(`it should return 302 for unsupported year "/ics/${path}/${badYear}"`, async () => {
           const response = await request(app).get(`/ics/${path}/${badYear}`)
@@ -140,9 +138,7 @@ describe('Test ics responses', () => {
     // Ignore timestamps generated separately for each request.
     const stableICS = (text) => text.replace(/^DTSTAMP:.*\r?\n/gm, '')
 
-    const routes = prefixes.flatMap((prefix) =>
-      paths.map((path) => `${prefix}/ics${path}`),
-    )
+    const routes = prefixes.flatMap((prefix) => paths.map((path) => `${prefix}/ics${path}`))
 
     test.each(routes)('%s?year=2027 matches the explicit-year route', async (route) => {
       const queryResponse = await request(app).get(`${route}?year=${year}`)
@@ -165,20 +161,19 @@ describe('Test ics responses', () => {
       expect(getICSYears(response.text)).toEqual([2027])
     })
 
-    test.each(prefixes)('year query produces the correct download filename under "%s"', async (prefix) => {
-      const queryResponse = await request(app).get(
-        `${prefix}/ics/ON?year=2027&cd=true`,
-      )
-      const pathResponse = await request(app).get(
-        `${prefix}/ics/ON/2027?cd=true`,
-      )
+    test.each(prefixes)(
+      'year query produces the correct download filename under "%s"',
+      async (prefix) => {
+        const queryResponse = await request(app).get(`${prefix}/ics/ON?year=2027&cd=true`)
+        const pathResponse = await request(app).get(`${prefix}/ics/ON/2027?cd=true`)
 
-      expect(queryResponse.statusCode).toBe(200)
-      expect(pathResponse.statusCode).toBe(200)
-      expect(queryResponse.headers['content-disposition']).toBe(
-        pathResponse.headers['content-disposition'],
-      )
-    })
+        expect(queryResponse.statusCode).toBe(200)
+        expect(pathResponse.statusCode).toBe(200)
+        expect(queryResponse.headers['content-disposition']).toBe(
+          pathResponse.headers['content-disposition'],
+        )
+      },
+    )
   })
 
   describe('Test /ics/:provinceId response', () => {
@@ -243,9 +238,7 @@ describe('Test ics responses', () => {
 
       // Translations must never change event identity or dates.
       for (const field of ['UID', 'DTSTART;VALUE=DATE', 'DTEND;VALUE=DATE']) {
-        expect(getICSField(french.text, field)).toEqual(
-          getICSField(english.text, field),
-        )
+        expect(getICSField(french.text, field)).toEqual(getICSField(english.text, field))
       }
 
       expect(getICSYears(french.text)).toEqual(getICSYears(english.text))
@@ -273,33 +266,29 @@ describe('Test ics responses', () => {
       expect(response.text).toContain('SUMMARY:Fête de la Colombie-Britannique')
       expect(response.text).toContain('DESCRIPTION:Observé')
     })
-    
-    test.each([
-      '',
-      '/ON',
-      '/federal',
-      '/2027',
-      '/ON/2027',
-      '/federal/2027',
-    ])('adds -fr to French download filenames for /ics%s', async (path) => {
-      const english = await request(app).get(`/ics${path}?cd=true`)
-      const englishAlias = await request(app).get(`/en/ics${path}?cd=true`)
-      const french = await request(app).get(`/fr/ics${path}?cd=true`)
 
-      expect(english.statusCode).toBe(200)
-      expect(englishAlias.statusCode).toBe(200)
-      expect(french.statusCode).toBe(200)
+    test.each(['', '/ON', '/federal', '/2027', '/ON/2027', '/federal/2027'])(
+      'adds -fr to French download filenames for /ics%s',
+      async (path) => {
+        const english = await request(app).get(`/ics${path}?cd=true`)
+        const englishAlias = await request(app).get(`/en/ics${path}?cd=true`)
+        const french = await request(app).get(`/fr/ics${path}?cd=true`)
 
-      const englishFilename = english.headers['content-disposition']
+        expect(english.statusCode).toBe(200)
+        expect(englishAlias.statusCode).toBe(200)
+        expect(french.statusCode).toBe(200)
 
-      // Existing English filenames must remain unchanged.
-      expect(englishAlias.headers['content-disposition']).toBe(englishFilename)
+        const englishFilename = english.headers['content-disposition']
 
-      // French filenames get a suffix immediately before .ics.
-      expect(french.headers['content-disposition']).toBe(
-        englishFilename.replace(/\.ics$/, '-fr.ics'),
-      )
-    })
+        // Existing English filenames must remain unchanged.
+        expect(englishAlias.headers['content-disposition']).toBe(englishFilename)
+
+        // French filenames get a suffix immediately before .ics.
+        expect(french.headers['content-disposition']).toBe(
+          englishFilename.replace(/\.ics$/, '-fr.ics'),
+        )
+      },
+    )
 
     test('does not add a download header to English alias subscription feeds', async () => {
       const response = await request(app).get('/en/ics')

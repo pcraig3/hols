@@ -68,38 +68,6 @@ describe('Test getLiteralDate', () => {
     })
   })
 
-  describe('for 2022', () => {
-    const days2022 = [
-      { str: 'January 1', iso: '2022-01-01' },
-      { str: 'Third Monday in February', iso: '2022-02-21' },
-      { str: 'Monday March 17', iso: '2022-03-17' },
-      { str: 'Friday before Easter Day', iso: '2022-04-15' },
-      { str: 'Monday after Easter Day', iso: '2022-04-18' },
-      { str: 'Monday near April 23', iso: '2022-04-23' },
-      { str: 'Monday before May 25', iso: '2022-05-23' },
-      { str: 'June 21', iso: '2022-06-21' },
-      { str: 'Monday near June 24', iso: '2022-06-24' },
-      { str: 'June 24', iso: '2022-06-24' },
-      { str: 'July 1', iso: '2022-07-01' },
-      { str: 'Monday near July 12', iso: '2022-07-12' },
-      { str: 'First Monday in August', iso: '2022-08-01' },
-      { str: 'Third Monday in August', iso: '2022-08-15' },
-      { str: 'First Monday in September', iso: '2022-09-05' },
-      { str: 'September 19', iso: '2022-09-19' },
-      { str: 'September 30', iso: '2022-09-30' },
-      { str: 'Second Monday in October', iso: '2022-10-10' },
-      { str: 'November 11', iso: '2022-11-11' },
-      { str: 'December 25', iso: '2022-12-25' },
-      { str: 'December 26', iso: '2022-12-26' },
-    ]
-
-    days2022.map((day) => {
-      test(`returns correct 2022 ISO date string for: "${day.str}"`, () => {
-        expect(getLiteralDate(day.str, 2022)).toEqual(day.iso)
-      })
-    })
-  })
-
   describe('for 2023', () => {
     const days2023 = [
       { str: 'January 1', iso: '2023-01-01' },
@@ -223,6 +191,44 @@ describe('Test getLiteralDate', () => {
     days2026.map((day) => {
       test(`returns correct 2026 ISO date string for: "${day.str}"`, () => {
         expect(getLiteralDate(day.str, 2026)).toEqual(day.iso)
+      })
+    })
+  })
+
+  describe('for 2027', () => {
+    beforeAll(() => {
+      jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2027-06-15T12:00:00Z'))
+    })
+
+    afterAll(() => jest.restoreAllMocks())
+
+    const days2027 = [
+      { str: 'January 1', iso: '2027-01-01' },
+      { str: 'Third Monday in February', iso: '2027-02-15' },
+      { str: 'Monday March 17', iso: '2027-03-17' },
+      { str: 'Friday before Easter Day', iso: '2027-03-26' },
+      { str: 'Monday after Easter Day', iso: '2027-03-29' },
+      { str: 'Monday near April 23', iso: '2027-04-23' },
+      { str: 'Monday before May 25', iso: '2027-05-24' },
+      { str: 'June 21', iso: '2027-06-21' },
+      { str: 'Monday near June 24', iso: '2027-06-24' },
+      { str: 'June 24', iso: '2027-06-24' },
+      { str: 'July 1', iso: '2027-07-01' },
+      { str: 'Monday near July 12', iso: '2027-07-12' },
+      { str: 'First Monday in August', iso: '2027-08-02' },
+      { str: 'First Wednesday in August', iso: '2027-08-04' },
+      { str: 'Third Monday in August', iso: '2027-08-16' },
+      { str: 'First Monday in September', iso: '2027-09-06' },
+      { str: 'September 30', iso: '2027-09-30' },
+      { str: 'Second Monday in October', iso: '2027-10-11' },
+      { str: 'November 11', iso: '2027-11-11' },
+      { str: 'December 25', iso: '2027-12-25' },
+      { str: 'December 26', iso: '2027-12-26' },
+    ]
+
+    days2027.map((day) => {
+      test(`returns correct 2027 ISO date string for: "${day.str}"`, () => {
+        expect(getLiteralDate(day.str, 2027)).toEqual(day.iso)
       })
 
       test(`DEFAULT returns correct ISO date string for: "${day.str}"`, () => {
@@ -545,6 +551,44 @@ describe('Test getObservedDate', () => {
       test(`returns correct 2026 ISO date string for: "${day.str}"`, () => {
         expect(getObservedDate(day.str, 2026)).toEqual(day.iso)
       })
+    })
+  })
+
+  describe('for 2027', () => {
+    beforeAll(() => {
+      jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2027-06-15T12:00:00Z'))
+    })
+
+    afterAll(() => jest.restoreAllMocks())
+
+    const days2027 = [
+      { str: 'January 1', iso: '2027-01-01' },
+      { str: 'Third Monday in February', iso: '2027-02-15' },
+      { str: 'Monday March 17', iso: '2027-03-15' },
+      { str: 'Friday before Easter Day', iso: '2027-03-26' },
+      { str: 'Monday after Easter Day', iso: '2027-03-29' },
+      { str: 'Monday near April 23', iso: '2027-04-26' },
+      { str: 'Monday before May 25', iso: '2027-05-24' },
+      { str: 'June 21', iso: '2027-06-21' },
+      { str: 'Monday near June 24', iso: '2027-06-21' },
+      { str: 'June 24', iso: '2027-06-24' },
+      { str: 'July 1', iso: '2027-07-01' },
+      { str: 'Monday near July 12', iso: '2027-07-12' },
+      { str: 'First Monday in August', iso: '2027-08-02' },
+      { str: 'First Wednesday in August', iso: '2027-08-04' },
+      { str: 'Third Monday in August', iso: '2027-08-16' },
+      { str: 'First Monday in September', iso: '2027-09-06' },
+      { str: 'September 30', iso: '2027-09-30' },
+      { str: 'Second Monday in October', iso: '2027-10-11' },
+      { str: 'November 11', iso: '2027-11-11' },
+      { str: 'December 25', iso: '2027-12-27' },
+      { str: 'December 26', iso: '2027-12-28' },
+    ]
+
+    days2027.map((day) => {
+      test(`returns correct 2027 ISO date string for: "${day.str}"`, () => {
+        expect(getObservedDate(day.str, 2027)).toEqual(day.iso)
+      })
 
       test(`DEFAULT returns correct ISO date string for: "${day.str}"`, () => {
         expect(getObservedDate(day.str)).toEqual(day.iso)
@@ -679,6 +723,92 @@ describe('Test getObservedDate', () => {
       })
     })
   })
+})
+
+describe('Literal and observed holiday dates', () => {
+  const testYear = (year, days) => {
+    test.each(days)(`$str in ${year}`, ({ str, iso, observed = iso }) => {
+      expect(getLiteralDate(str, year)).toBe(iso)
+      expect(getObservedDate(str, year)).toBe(observed)
+    })
+  }
+
+  testYear(2012, [
+    { str: 'January 1', iso: '2012-01-01', observed: '2012-01-02' },
+    { str: 'January 2', iso: '2012-01-02', observed: '2012-01-03' },
+    { str: 'Third Monday in February', iso: '2012-02-20' },
+    { str: 'Monday March 17', iso: '2012-03-17', observed: '2012-03-12' },
+    { str: 'Friday before Easter Day', iso: '2012-04-06' },
+    { str: 'Monday after Easter Day', iso: '2012-04-09' },
+    { str: 'Monday near April 23', iso: '2012-04-23' },
+    { str: 'Monday before May 25', iso: '2012-05-21' },
+    { str: 'June 21', iso: '2012-06-21' },
+    { str: 'June 24', iso: '2012-06-24', observed: '2012-06-25' },
+    { str: 'Monday near June 24', iso: '2012-06-24', observed: '2012-06-25' },
+    { str: 'July 1', iso: '2012-07-01', observed: '2012-07-02' },
+    { str: 'July 9', iso: '2012-07-09' },
+    { str: 'Monday near July 12', iso: '2012-07-12', observed: '2012-07-09' },
+    { str: 'First Monday in August', iso: '2012-08-06' },
+    { str: 'First Wednesday in August', iso: '2012-08-01' },
+    { str: 'Third Monday in August', iso: '2012-08-20' },
+    { str: 'First Monday in September', iso: '2012-09-03' },
+    { str: 'Second Monday in October', iso: '2012-10-08' },
+    { str: 'November 11', iso: '2012-11-11', observed: '2012-11-12' },
+    { str: 'December 25', iso: '2012-12-25' },
+    { str: 'December 26', iso: '2012-12-26' },
+  ])
+
+  testYear(2041, [
+    { str: 'January 1', iso: '2041-01-01' },
+    { str: 'January 2', iso: '2041-01-02' },
+    { str: 'Third Monday in February', iso: '2041-02-18' },
+    { str: 'Monday March 17', iso: '2041-03-17', observed: '2041-03-18' },
+    { str: 'Friday before Easter Day', iso: '2041-04-19' },
+    { str: 'Monday after Easter Day', iso: '2041-04-22' },
+    { str: 'Monday near April 23', iso: '2041-04-23', observed: '2041-04-22' },
+    { str: 'Monday before May 25', iso: '2041-05-20' },
+    { str: 'June 21', iso: '2041-06-21' },
+    { str: 'June 24', iso: '2041-06-24' },
+    { str: 'Monday near June 24', iso: '2041-06-24' },
+    { str: 'July 1', iso: '2041-07-01' },
+    { str: 'July 9', iso: '2041-07-09' },
+    { str: 'Monday near July 12', iso: '2041-07-12', observed: '2041-07-15' },
+    { str: 'First Monday in August', iso: '2041-08-05' },
+    { str: 'First Wednesday in August', iso: '2041-08-07' },
+    { str: 'Third Monday in August', iso: '2041-08-19' },
+    { str: 'First Monday in September', iso: '2041-09-02' },
+    { str: 'September 30', iso: '2041-09-30' },
+    { str: 'Second Monday in October', iso: '2041-10-14' },
+    { str: 'November 11', iso: '2041-11-11' },
+    { str: 'December 25', iso: '2041-12-25' },
+    { str: 'December 26', iso: '2041-12-26' },
+  ])
+
+  testYear(2042, [
+    { str: 'January 1', iso: '2042-01-01' },
+    { str: 'January 2', iso: '2042-01-02' },
+    { str: 'Third Monday in February', iso: '2042-02-17' },
+    { str: 'Monday March 17', iso: '2042-03-17' },
+    { str: 'Friday before Easter Day', iso: '2042-04-04' },
+    { str: 'Monday after Easter Day', iso: '2042-04-07' },
+    { str: 'Monday near April 23', iso: '2042-04-23', observed: '2042-04-21' },
+    { str: 'Monday before May 25', iso: '2042-05-19' },
+    { str: 'June 21', iso: '2042-06-21' },
+    { str: 'June 24', iso: '2042-06-24' },
+    { str: 'Monday near June 24', iso: '2042-06-24', observed: '2042-06-23' },
+    { str: 'July 1', iso: '2042-07-01' },
+    { str: 'July 9', iso: '2042-07-09' },
+    { str: 'Monday near July 12', iso: '2042-07-12', observed: '2042-07-14' },
+    { str: 'First Monday in August', iso: '2042-08-04' },
+    { str: 'First Wednesday in August', iso: '2042-08-06' },
+    { str: 'Third Monday in August', iso: '2042-08-18' },
+    { str: 'First Monday in September', iso: '2042-09-01' },
+    { str: 'September 30', iso: '2042-09-30' },
+    { str: 'Second Monday in October', iso: '2042-10-13' },
+    { str: 'November 11', iso: '2042-11-11' },
+    { str: 'December 25', iso: '2042-12-25' },
+    { str: 'December 26', iso: '2042-12-26' },
+  ])
 })
 
 describe('Test displayDate', () => {

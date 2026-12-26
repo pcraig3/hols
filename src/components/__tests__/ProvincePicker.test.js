@@ -1,6 +1,7 @@
 const cheerio = require('cheerio')
 const render = require('preact-render-to-string')
 
+const { ALLOWED_YEARS } = require('../../config/vars.config')
 const { html } = require('../../utils')
 const ProvincePicker = require('../ProvincePicker.js')
 
@@ -82,14 +83,10 @@ describe('<ProvincePicker>', () => {
     })
 
     // A direct link can be outside the usual seven years.
-    test.each([2013, 2025, 2026, 2027, 2028, 2029, 2030, 2031, 2038])(
-      'keeps %i selected when passed in',
-      (year) => {
-        const $ = renderProvincePicker({ year })
-
-        expect($('#year-select option[selected]').text()).toBe(String(year))
-      },
-    )
+    test.each(ALLOWED_YEARS)('keeps %i selected when passed in', (year) => {
+      const $ = renderProvincePicker({ year })
+      expect($('#year-select option[selected]').text()).toBe(String(year))
+    })
 
     test('renders no selected year when a bad year is passed', () => {
       const $ = renderProvincePicker({ year: '1999' })

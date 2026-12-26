@@ -1,7 +1,7 @@
 # Canada Holidays
 
 
-> Canada Holidays is a bilingual public website and JSON API for Canadian statutory and public holidays. It provides holiday information in English and French for federally regulated industries and all 13 provinces and territories, with data covering 2013–2038 and backed by government or legislative sources.
+> Canada Holidays is a bilingual public website and JSON API for Canadian statutory and public holidays. It provides holiday information in English and French for federally regulated industries and all 13 provinces and territories, with data covering 2012–2042 and backed by government or legislative sources.
 
 Canada Holidays is the leading dataset for Canadian holidays.
 
@@ -71,7 +71,7 @@ The API base URL is https://canada-holidays.ca/api/v1.
 
 Holiday records distinguish between `date` (the actual calendar date of the holiday) and `observedDate` (the date on which the holiday is observed).
 
-The API supports years from 2013 through 2038. Optional holidays are excluded by default and can be included using the `optional=true` query parameter where supported.
+The API supports years from 2012 through 2042. Optional holidays are excluded by default and can be included using the `optional=true` query parameter where supported.
 
 The project also publishes an OpenAPI specification and SwaggerHub documentation.
 
@@ -86,8 +86,6 @@ Canada Holidays was created and is maintained by [Paul Craig](https://pcraig.ca/
 **About PCRAIG DIGITAL**
 
 [PCRAIG DIGITAL](https://pcraig.digital/) is Paul Craig's specialist consulting practice for technical strategy, rapid prototyping, AI product development, and forward-deployed engineering. It primarily works with government and mission-driven organizations that need to move from ambiguous problems to clear technical direction and working software.
-
-## Primary resources
 
 ## Primary resources
 

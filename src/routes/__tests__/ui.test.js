@@ -23,6 +23,7 @@ describe('Test ui responses', () => {
   const SAMPLE_YEARS = [
     ...new Set([ALLOWED_YEARS[0], nextYear, ALLOWED_YEARS[ALLOWED_YEARS.length - 1]]),
   ].filter((year) => year !== currentYear)
+  const OUT_OF_RANGE_YEARS = [ALLOWED_YEARS[0] - 1, ALLOWED_YEARS.at(-1) + 1]
 
   describe('Test / response', () => {
     test('it should return the h1, title, meta tag, and canonical link', async () => {
@@ -201,7 +202,7 @@ describe('Test ui responses', () => {
           })
         })
 
-        const BAD_YEARS = ['2012', '2039', '1', 'false', 'diplodocus']
+        const BAD_YEARS = [...OUT_OF_RANGE_YEARS.map(String), '1', 'false', 'diplodocus']
         BAD_YEARS.map((badYear) => {
           test(`it should return no year path for an invalid year: "${badYear}`, async () => {
             const response = await request(app).post('/provinces').send({ year: badYear })
@@ -620,8 +621,7 @@ describe('Test ui responses', () => {
             })
           })
 
-          const BAD_YEARS = [2012, 2039]
-          BAD_YEARS.map((invalidYear) => {
+          OUT_OF_RANGE_YEARS.map((invalidYear) => {
             test(`it should return 400 for url: "${url}" and year: "${invalidYear}"`, async () => {
               const response = await request(app).get(`${url}/${invalidYear}`)
               expect(response.statusCode).toBe(400)
@@ -630,7 +630,7 @@ describe('Test ui responses', () => {
         })
 
         describe('with "year" query params', () => {
-          const INVALID_YEARS = [-1, 0, 1, 2012, 2039, 'pterodactyl']
+          const INVALID_YEARS = [-1, 0, 1, ...OUT_OF_RANGE_YEARS, 'pterodactyl']
           INVALID_YEARS.map((invalidYear) => {
             test(`it should return 200 for url: "${url}" and a bad query param: "${invalidYear}"`, async () => {
               const response = await request(app).get(`${url}?year=${invalidYear}`)
