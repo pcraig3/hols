@@ -155,6 +155,52 @@ describe('Test /api responses', () => {
     expect(Object.keys(json._links)).toEqual(['self', 'holidays', 'provinces', 'spec'])
   })
 
+  describe('API year defaults', () => {
+    const mockDate = (day) => {
+      jest.spyOn(Date, 'now').mockReturnValue(Date.parse(`${day}T17:00:00Z`))
+    }
+
+    afterEach(() => {
+      jest.restoreAllMocks()
+    })
+
+    test.each([
+      ['ON', 2026, 'Boxing Day', '2026-12-28'],
+      ['BC', 2027, 'New Year’s Day', '2027-01-01'],
+      ['NL', 2026, 'Boxing Day', '2026-12-28'],
+    ])('defaults %s to its own holiday year', async (id, year, nameEn, observedDate) => {
+      mockDate('2026-12-27')
+      const { body } = await request(app).get(`/api/v1/provinces/${id}`).expect(200)
+
+      expect(body.province.holidays[0].date).toBe(`${year}-01-01`)
+      expect(body.province.nextHoliday).toMatchObject({ nameEn, observedDate })
+    })
+
+    test('an explicit year overrides the BC default', async () => {
+      mockDate('2026-12-27')
+      const { body } = await request(app).get('/api/v1/provinces/BC?year=2026').expect(200)
+
+      expect(body.province.holidays[0].date).toBe('2026-01-01')
+      expect(body.province).not.toHaveProperty('nextHoliday')
+    })
+
+    test.each([
+      ['2026-12-27', 2026],
+      ['2026-12-29', 2027],
+    ])('uses the national holiday year on %s', async (day, year) => {
+      mockDate(day)
+      const holidays = await request(app).get('/api/v1/holidays').expect(200)
+      const newYear = await request(app).get('/api/v1/holidays/1').expect(200)
+      const provinces = await request(app).get('/api/v1/provinces').expect(200)
+
+      expect(holidays.body.holidays[0].date).toBe(`${year}-01-01`)
+      expect(newYear.body.holiday.date).toBe(`${year}-01-01`)
+      for (const province of provinces.body.provinces) {
+        expect(province.holidays[0].date).toBe(`${year}-01-01`)
+      }
+    })
+  })
+
   describe('for /api/v1/provinces path', () => {
     afterEach(() => {
       jest.restoreAllMocks()

@@ -219,11 +219,12 @@ paths:
       parameters:
         - schema:
             type: integer
-            default: 2026
             minimum: 2013
             maximum: 2038
           in: query
-          description: A calendar year
+          description: >-
+            Defaults to the current calendar year. After the observed date of
+            Boxing Day, the default changes to the following year.
           name: year
           allowEmptyValue: true
         - schema:
@@ -329,11 +330,12 @@ paths:
       parameters:
         - schema:
             type: integer
-            default: 2026
             minimum: 2013
             maximum: 2038
           in: query
-          description: A calendar year
+          description: >-
+            Defaults to the current calendar year. After the observed date of
+            Boxing Day, the default changes to the following year.
           name: year
           allowEmptyValue: true
         - schema:
@@ -451,19 +453,21 @@ paths:
                   value:
                     error:
                       status: 400
-                      message: "Bad Request: request/params/provinceId must be equal to one of the
-                        allowed values: AB, BC, MB, NB, NL, NS, NT, NU, ON, PE, QC, SK, YT"
+                      message: 'Bad Request: request/params/provinceId must be equal to one of the
+                        allowed values: AB, BC, MB, NB, NL, NS, NT, NU, ON, PE, QC, SK, YT'
                       timestamp: '2026-11-12T01:13:51.461Z'
       operationId: Province
       description: Returns a Canadian province or territory with its associated holidays. Returns a 404 response for invalid abbreviations.
       parameters:
         - schema:
             type: integer
-            default: 2026
             minimum: 2013
             maximum: 2038
           in: query
-          description: A calendar year
+          description: >-
+            Defaults to the current calendar year. After the last statutory
+            holiday observed in the province or territory, the default changes
+            to the following year.
           name: year
           allowEmptyValue: true
         - schema:
@@ -630,18 +634,19 @@ paths:
                   value:
                     error:
                       status: 400
-                      message: "Bad Request: request/params/holidayId must be <= 35"
+                      message: 'Bad Request: request/params/holidayId must be <= 35'
                       timestamp: '2026-11-12T01:13:51.464Z'
       operationId: Holiday
       description: Returns one Canadian statutory holiday by integer id. Returns a 404 response for invalid ids.
       parameters:
         - schema:
             type: integer
-            default: 2026
             minimum: 2013
             maximum: 2038
           in: query
-          description: A calendar year
+          description: >-
+            Defaults to the current calendar year. After the observed date of
+            Boxing Day, the default changes to the following year.
           name: year
           allowEmptyValue: true
         - schema:
@@ -955,7 +960,7 @@ components:
         /holidays/100:
           error:
             status: 400
-            message: "Bad Request: request/params/holidayId must be <= 35"
+            message: 'Bad Request: request/params/holidayId must be <= 35'
             timestamp: '2026-11-12T01:13:51.464Z'
       properties:
         status:
@@ -967,7 +972,7 @@ components:
           description: An HTTP status code
         message:
           type: string
-          example: "Bad Request: request/params/holidayId must be <= 35"
+          example: 'Bad Request: request/params/holidayId must be <= 35'
 
           description: An error message
         timestamp:
