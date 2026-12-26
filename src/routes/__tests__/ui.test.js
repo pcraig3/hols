@@ -5,6 +5,7 @@ const request = require('supertest')
 const DBconfig = require('../../config/better-sqlite3-helper.config')
 const { ALLOWED_YEARS } = require('../../config/vars.config')
 const { getCurrentHolidayYear } = require('../../dates')
+const yearEndCases = require('../../fixtures/year-end')
 const app = require('../../server.js')
 
 // The first call creates the global instance with your settings
@@ -1302,6 +1303,36 @@ describe('Test /province responses', () => {
         expect(response.headers.location).toBe(`/provinces/${provinceId}/2020`)
       })
     })
+  })
+})
+
+describe('Year-end holiday pages', () => {
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  test.each(yearEndCases)('shows the correct next holiday on %s', async (day, canada, bc) => {
+    jest.spyOn(Date, 'now').mockReturnValue(Date.parse(`${day}T17:00:00Z`))
+
+    const checkPage = async (path, holiday) => {
+      const response = await request(app).get(path).expect(200)
+      const $ = cheerio.load(response.text)
+
+      expect($('#holidays-table').text()).toContain(holiday.date.slice(0, 4))
+      expect($('h1 .h1--md').text().replace(/\s+/g, ' ').trim()).toBe(holiday.nameEn)
+
+      // The headline shows the literal date. The row also shows the observed date if it differs.
+      expect($('#next-holiday-link time').attr('datetime')).toBe(holiday.date)
+      expect($('#next-holiday-row time').last().attr('datetime')).toBe(holiday.observedDate)
+
+      if (day === holiday.observedDate) {
+        expect($('#next-holiday').text()).toContain('That’s today!')
+      }
+    }
+
+    await checkPage('/', canada)
+    await checkPage('/provinces/ON', canada)
+    await checkPage('/provinces/BC', bc)
   })
 })
 

@@ -1,3 +1,4 @@
+const yearEndCases = require('../../fixtures/year-end')
 const {
   displayDate,
   getCurrentHolidayYear,
@@ -747,15 +748,26 @@ describe('Test relativeDate', () => {
 })
 
 describe('Test getCurrentHolidayYear', () => {
-  const RealDate = Date
-
   afterEach(() => {
-    global.Date = RealDate
+    jest.restoreAllMocks()
   })
 
   const mockDate = (dateString) => {
-    global.Date.now = () => new Date(dateString)
+    jest.spyOn(Date, 'now').mockReturnValue(Date.parse(dateString))
   }
+
+  test.each(yearEndCases)('selects the correct holiday year on %s', (day, canada, bc) => {
+    // Use noon Eastern in December and January to avoid crossing a date boundary.
+    mockDate(`${day}T17:00:00Z`)
+    const canadaYear = Number(canada.date.slice(0, 4))
+    const bcYear = Number(bc.date.slice(0, 4))
+
+    expect(getCurrentHolidayYear()).toBe(canadaYear)
+    expect(getCurrentHolidayYear('ON')).toBe(canadaYear)
+    expect(getCurrentHolidayYear('NL')).toBe(canadaYear)
+    expect(getCurrentHolidayYear('federal')).toBe(canadaYear)
+    expect(getCurrentHolidayYear('BC')).toBe(bcYear)
+  })
 
   test('returns the current year for 2019', () => {
     mockDate('2019-01-01')
@@ -772,7 +784,7 @@ describe('Test getCurrentHolidayYear', () => {
     expect(getCurrentHolidayYear()).toEqual(2019)
   })
 
-  test('returns 2020 for December 26th, 2019', () => {
+  test('returns 2019 for December 26th, 2019', () => {
     mockDate('2019-12-26')
     expect(getCurrentHolidayYear()).toEqual(2019)
   })
