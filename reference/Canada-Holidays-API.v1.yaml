@@ -218,9 +218,7 @@ paths:
       description: Returns Canadian public holidays. Each holiday lists the regions that observe it.
       parameters:
         - schema:
-            type: integer
-            minimum: 2013
-            maximum: 2038
+            $ref: '#/components/schemas/HolidayYear'
           in: query
           description: >-
             Defaults to the current calendar year. After the observed date of
@@ -330,9 +328,7 @@ paths:
       operationId: Provinces
       parameters:
         - schema:
-            type: integer
-            minimum: 2013
-            maximum: 2038
+            $ref: '#/components/schemas/HolidayYear'
           in: query
           description: >-
             Defaults to the current calendar year. After the observed date of
@@ -461,9 +457,7 @@ paths:
       description: Returns a Canadian province or territory with its associated holidays. Returns a 404 response for invalid abbreviations.
       parameters:
         - schema:
-            type: integer
-            minimum: 2013
-            maximum: 2038
+            $ref: '#/components/schemas/HolidayYear'
           in: query
           description: >-
             Defaults to the current calendar year. After the last statutory
@@ -641,9 +635,7 @@ paths:
       description: Returns one Canadian statutory holiday by integer id. Returns a 404 response for invalid ids.
       parameters:
         - schema:
-            type: integer
-            minimum: 2013
-            maximum: 2038
+            $ref: '#/components/schemas/HolidayYear'
           in: query
           description: >-
             Defaults to the current calendar year. After the observed date of
@@ -681,6 +673,10 @@ paths:
       description: Gets the schema for the JSON API as a yaml file.
 components:
   schemas:
+    HolidayYear:
+      type: integer
+      minimum: 2012
+      maximum: 2042
     Holiday:
       title: Holiday
       type: object

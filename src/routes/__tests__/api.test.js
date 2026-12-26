@@ -537,31 +537,30 @@ describe('Test /api responses', () => {
       })
     })
 
-    describe('with ?years=', () => {
-      ALLOWED_YEARS.map((year) => {
-        test(`${year} it should return all holidays for ${year}`, async () => {
-          const response = await request(app).get(`/api/v1/holidays?year=${year}`)
-          expect(response.statusCode).toBe(200)
+    describe('with ?year=', () => {
+      const firstYear = ALLOWED_YEARS[0]
+      const lastYear = ALLOWED_YEARS.at(-1)
 
-          let { holidays } = JSON.parse(response.text)
+      test.each(ALLOWED_YEARS)('returns holidays for %i', async (year) => {
+        const { body } = await request(app).get(`/api/v1/holidays?year=${year}`).expect(200)
 
-          holidays.map((holiday) => {
-            expect(holiday.observedDate.slice(0, 4)).toEqual(`${year}`)
-          })
-        })
+        expect(body.holidays.length).toBeGreaterThan(0)
+
+        for (const holiday of body.holidays) {
+          expect(holiday.date.slice(0, 4)).toBe(String(year))
+          expect(holiday.observedDate.slice(0, 4)).toBe(String(year))
+        }
       })
 
-      let badYears = ['2012', '2039', '1', null, undefined, false, 'orange', 'christmas']
-      badYears.map((year) => {
-        test(`"${year}" it should return 400 with an error message`, async () => {
-          const response = await request(app).get(`/api/v1/holidays?year=${year}`)
-          expect(response.statusCode).toBe(400)
+      test.each([
+        [firstYear - 1, `>= ${firstYear}`],
+        [lastYear + 1, `<= ${lastYear}`],
+        ['1', `>= ${firstYear}`],
+        ...[null, undefined, false, 'orange', 'christmas'].map((value) => [value, 'integer']),
+      ])('rejects year=%s', async (year, reason) => {
+        const { body } = await request(app).get(`/api/v1/holidays?year=${year}`).expect(400)
 
-          let { error } = JSON.parse(response.text)
-          expect(error.message).toMatch(
-            /^Bad Request: request\/query\/year must be (integer|>= 2013|<= 2038)/,
-          )
-        })
+        expect(body.error.message).toContain(`Bad Request: request/query/year must be ${reason}`)
       })
     })
   })

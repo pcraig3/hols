@@ -1,7 +1,7 @@
-ALLOWED_YEARS = [
-  2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027, 2028,
-  2029, 2030, 2031, 2032, 2033, 2034, 2035, 2036, 2037, 2038,
-]
+const MIN_YEAR = 2012
+const MAX_YEAR = 2042
+
+const ALLOWED_YEARS = Array.from({ length: MAX_YEAR - MIN_YEAR + 1 }, (_, i) => MIN_YEAR + i)
 
 // Show last year through five years ahead, plus any supported year being viewed.
 const getSelectableYears = (currentYear, selectedYear) =>

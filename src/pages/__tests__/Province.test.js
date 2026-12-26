@@ -1,6 +1,7 @@
 const cheerio = require('cheerio')
 const render = require('preact-render-to-string')
 
+const { ALLOWED_YEARS } = require('../../config/vars.config')
 const { getCurrentHolidayYear } = require('../../dates')
 const { html } = require('../../utils')
 const Province = require('../Province.js')
@@ -78,14 +79,17 @@ describe('Province page', () => {
   })
 
   test('does not render next year link', () => {
-    const $ = renderPage({ year: 2038 })
+    const year = ALLOWED_YEARS.at(-1)
+    const $ = renderPage({ year })
+
     expect($('h1').length).toBe(1)
     expect($('h1').text()).toEqual(
       'Canada’s next statutory holiday\u00a0isBoxing\u00a0Day, onDecember\u00a026*',
     )
     expect($('h2').length).toBe(1)
-    expect($('h2').text()).toEqual('Canada holidays in 2038')
-    // check that the link to next year's holidays is NOT visible
+    expect($('h2').text()).toEqual(`Canada holidays in ${year}`)
+
+    // Check that the link to next year's holidays is NOT visible.
     expect($('a.link__next-year').length).toBe(0)
   })
 
