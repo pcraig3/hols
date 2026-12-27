@@ -1,7 +1,7 @@
 openapi: 3.0.0
 info:
   title: Canada Holidays API
-  version: 1.16.0
+  version: 1.17.0
   description: 'This API lists public holidays observed federally and across Canada’s 13 provinces and territories.'
   contact:
     name: Paul Craig
