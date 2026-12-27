@@ -8,6 +8,7 @@ const requestIp = require('request-ip')
 const morganConfig = require('./config/morgan.config')
 const apiRouter = require('./routes/api')
 const icsRouter = require('./routes/ics')
+const renderSitemap = require('./routes/sitemap')
 const uiRouter = require('./routes/ui')
 const { redirectCloudRunHost, redirectSaU } = require('./utils/redirects')
 
@@ -36,6 +37,8 @@ process.env.NODE_ENV !== 'test' && app.use(morgan(morganConfig))
 app.use(redirectCloudRunHost)
 // redirect urls ending in &sa=U (no query param)
 app.use(redirectSaU)
+
+app.get('/sitemap.xml', renderSitemap)
 
 app.use('/api', apiRouter)
 app.use('/en', icsRouter)

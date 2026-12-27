@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The year picker is dynamically updated based on the current date.
+- Sitemap is now generated automatically instead of being hardcoded text.
 - The API documentation explains year-end behaviour.
 - Newfoundland and Labrador’s holiday source now links to its Holiday Policy.
 
