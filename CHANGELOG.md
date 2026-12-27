@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+### Changed
+
+### Fixed
+
+## [3.36.0] - 2026-12-27
+
+### Added
+
 - Added support for 2012, 2039, 2040, 2041, and 2042 across the website, API, and calendar downloads.
 
 ### Changed
